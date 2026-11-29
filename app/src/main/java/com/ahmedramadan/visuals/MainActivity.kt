@@ -244,6 +244,7 @@ data class MindNoteItem(
 
 data class CommentItem(val id: String, val body: String, val isHidden: Boolean, val author: String, val workTitle: String)
 data class InquiryItem(val id: String, val senderName: String, val senderContact: String, val message: String, val isResolved: Boolean, val createdAt: String)
+data class BriefItem(val id: String, val fullName: String, val company: String, val email: String, val phone: String, val sector: String, val budget: String, val status: String, val notes: String, val createdAt: String)
 data class AuditLogItem(val id: String, val adminName: String, val action: String, val targetType: String, val targetId: String, val createdAt: String)
 
 private fun jsonArrayToStringList(arr: JSONArray?): List<String> {
@@ -375,6 +376,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     var contentItems by remember { mutableStateOf<List<ContentItem>>(emptyList()) }
     var comments by remember { mutableStateOf<List<CommentItem>>(emptyList()) }
     var inquiries by remember { mutableStateOf<List<InquiryItem>>(emptyList()) }
+    var briefs by remember { mutableStateOf<List<BriefItem>>(emptyList()) }
     var auditLogs by remember { mutableStateOf<List<AuditLogItem>>(emptyList()) }
 
     // Admin Forms
@@ -629,6 +631,21 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     ))
                 }
                 inquiries = inqList
+
+                try {
+                    val brArr = getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30")
+                    val brList = mutableListOf<BriefItem>()
+                    for (i in 0 until brArr.length()) {
+                        val o = brArr.getJSONObject(i)
+                        brList.add(BriefItem(
+                            o.getString("id"), o.optString("full_name", "-"), o.optString("company", "-"),
+                            o.optString("email", "-"), o.optString("phone", ""), o.optString("sector", "-"),
+                            o.optString("budget", "-"), o.optString("status", "new"), o.optString("notes", ""),
+                            o.optString("created_at", "").take(16).replace("T", " ")
+                        ))
+                    }
+                    briefs = brList
+                } catch (_: Exception) {}
 
                 val logArr = getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25")
                 val lList = mutableListOf<AuditLogItem>()
@@ -1431,6 +1448,41 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                             }, modifier = Modifier.fillMaxWidth()) { Text(tr("نشر في عقلي الآن", "Publish Note")) }
                                         }
                                     }
+                                    item {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text(tr("البريفات الاستراتيجية (${briefs.size})", "Strategic Briefs (${briefs.size})"), fontWeight = FontWeight.Bold)
+                                            OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/dashboard.html") }) {
+                                                Text(tr("لوحة البريف ↗", "Briefs Web ↗"), fontSize = 11.sp)
+                                            }
+                                        }
+                                    }
+                                    items(briefs) { br ->
+                                        val nextBriefStatus = when (br.status) {
+                                            "new" -> "reviewing"
+                                            "reviewing" -> "contacted"
+                                            "contacted" -> "qualified"
+                                            "qualified" -> "archived"
+                                            else -> "new"
+                                        }
+                                        Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("${br.company} - ${br.fullName}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                                Text("${br.email}${if (br.phone.isNotBlank()) " | ${br.phone}" else ""}", color = pal.muted, fontSize = 11.sp)
+                                                Text("${br.sector} | ${br.budget} | ${br.createdAt}", color = pal.muted, fontSize = 11.sp)
+                                                if (br.notes.isNotBlank()) Text(br.notes, fontSize = 12.sp)
+                                            }
+                                            TextButton(onClick = {
+                                                val token = accessToken ?: return@TextButton
+                                                scope.launch {
+                                                    withContext(Dispatchers.IO) {
+                                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/artelligence_client_briefs?id=eq.${br.id}").patch(JSONObject().put("status", nextBriefStatus).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
+                                                        client.newCall(req).execute().close()
+                                                        loadAllData(token)
+                                                    }
+                                                }
+                                            }) { Text(br.status.uppercase(), fontSize = 11.sp) }
+                                        }
+                                    }
                                     item { Text(tr("الرسائل الواردة (${inquiries.size})", "Direct Inquiries (${inquiries.size})"), fontWeight = FontWeight.Bold) }
                                     items(inquiries) { inq ->
                                         Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1828,6 +1880,17 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 OutlinedButton(onClick = { openUrl("mailto:ahmedissam.work@gmail.com") }, modifier = Modifier.weight(1f)) { Text("Email ↗", fontSize = 12.sp) }
                                                 OutlinedButton(onClick = { openUrl("https://www.linkedin.com/in/ahmdesam96") }, modifier = Modifier.weight(1f)) { Text("LinkedIn ↗", fontSize = 12.sp) }
+                                            }
+                                            Button(onClick = { openUrl("https://wa.me/201008547934") }, modifier = Modifier.fillMaxWidth()) {
+                                                Text(tr("💬 واتساب Artelligence (01008547934)", "💬 Artelligence WhatsApp (01008547934)"))
+                                            }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-portal/") }, modifier = Modifier.weight(1f)) { Text(tr("بوابة Artelligence ↗", "Portal ↗"), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/brief.html") }, modifier = Modifier.weight(1f)) { Text(tr("نموذج البريف ↗", "Brief Form ↗"), fontSize = 11.sp) }
+                                            }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-academy/literacy/") }, modifier = Modifier.weight(1f)) { Text(tr("تطبيق محو الأمية ↗", "AI Literacy ↗"), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-academy/lexicon.html") }, modifier = Modifier.weight(1f)) { Text(tr("هرم اللغة ↗", "AI Lexicon ↗"), fontSize = 11.sp) }
                                             }
                                             HorizontalDivider(color = pal.border)
                                             Text(tr("رسالة فورية لمركز القيادة:", "Instant Message to Command Studio:"), fontWeight = FontWeight.Bold)
