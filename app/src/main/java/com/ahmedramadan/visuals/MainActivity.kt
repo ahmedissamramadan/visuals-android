@@ -321,12 +321,21 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
 
     // Public Navigation: 0=Home, 1=Solutions, 2=Proof, 3=Mind, 4=Lab
     var publicTab by remember { mutableStateOf(0) }
+    val prefs = remember { context.getSharedPreferences("artelligence_prefs", Context.MODE_PRIVATE) }
     var showSettingsDialog by remember { mutableStateOf(false) }
-    var showcaseMode by remember { mutableStateOf(false) }
-    var showMorningBrief by remember { mutableStateOf(true) }
+    var showcaseMode by remember { mutableStateOf(prefs.getBoolean("showcaseMode", false)) }
+    var showMorningBrief by remember { mutableStateOf(prefs.getBoolean("showMorningBrief", true)) }
+    var calmMode by remember { mutableStateOf(prefs.getBoolean("calmMode", true)) }
+    var myIdeas by remember {
+        mutableStateOf(
+            (prefs.getString("myIdeas", "") ?: "")
+                .split("\n")
+                .filter { it.isNotBlank() }
+        )
+    }
+    var newIdeaText by remember { mutableStateOf("") }
     var updateStatus by remember { mutableStateOf("") }
     var updateDownloadUrl by remember { mutableStateOf("") }
-    var calmMode by remember { mutableStateOf(true) }
     var briefDate by remember { mutableStateOf("") }
     var briefItems by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
     var briefRefreshTrigger by remember { mutableStateOf(0) }
@@ -1642,15 +1651,15 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                                     Text(tr("وضع العرض للعملاء", "Client Showcase Mode"))
-                                                    Switch(checked = showcaseMode, onCheckedChange = { showcaseMode = it; publicTab = 0 })
+                                                    Switch(checked = showcaseMode, onCheckedChange = { showcaseMode = it; prefs.edit().putBoolean("showcaseMode", it).apply(); publicTab = 0 })
                                                 }
                                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                                     Text(tr("إظهار النشرة الصباحية", "Show Morning Brief"))
-                                                    Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it })
+                                                    Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it; prefs.edit().putBoolean("showMorningBrief", it).apply() })
                                                 }
                                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                                     Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
-                                                    Switch(checked = calmMode, onCheckedChange = { calmMode = it })
+                                                    Switch(checked = calmMode, onCheckedChange = { calmMode = it; prefs.edit().putBoolean("calmMode", it).apply() })
                                                 }
                                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                     OutlinedButton(onClick = { isAr = !isAr }, modifier = Modifier.weight(1f)) {
@@ -1741,6 +1750,57 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                             }
                         }
                         1 -> {
+                            if (!showcaseMode) {
+                                // TAB 1 (Personal OS): Quick Capture Ideas & Workspace
+                                LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                                    item {
+                                        Text(tr("مساحة عملي والأفكار", "My OS & Quick Capture"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    item {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            OutlinedTextField(
+                                                value = newIdeaText,
+                                                onValueChange = { newIdeaText = it },
+                                                placeholder = { Text(tr("سجل فكرة أو مهمة سريعة...", "Capture a quick idea or task...")) },
+                                                modifier = Modifier.weight(1f),
+                                                singleLine = true
+                                            )
+                                            Button(onClick = {
+                                                val trimmed = newIdeaText.trim()
+                                                if (trimmed.isNotEmpty()) {
+                                                    val updated = listOf(trimmed) + myIdeas
+                                                    myIdeas = updated
+                                                    prefs.edit().putString("myIdeas", updated.joinToString("\n")).apply()
+                                                    newIdeaText = ""
+                                                }
+                                            }) {
+                                                Text(tr("حفظ", "Save"))
+                                            }
+                                        }
+                                    }
+                                    items(myIdeas) { idea ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(idea, modifier = Modifier.weight(1f), fontSize = 14.sp)
+                                            TextButton(onClick = {
+                                                val updated = myIdeas.filterNot { it == idea }
+                                                myIdeas = updated
+                                                prefs.edit().putString("myIdeas", updated.joinToString("\n")).apply()
+                                            }) {
+                                                Text(tr("تم", "Done"))
+                                            }
+                                        }
+                                    }
+                                    item {
+                                        OutlinedButton(onClick = { showAdminScreen = true }, modifier = Modifier.fillMaxWidth()) {
+                                            Text(tr("فتح مركز القيادة وإدارة العملاء (CRM)", "Open Command Studio (CRM)"))
+                                        }
+                                    }
+                                }
+                            } else {
                             // TAB 1: Solutions (ABTI x Growth OS + Calculator + Free 2-Min Teardown)
                             val orderNum = avgOrderVal.toLongOrNull() ?: 15000L
                             val rescuedDeals = ((missedWeekly * 4f * 0.25f).toInt()).coerceAtLeast(1)
@@ -1809,6 +1869,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                         if (tdFeedback.isNotBlank()) Text(tdFeedback, color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
+                            }
                             }
                         }
                         2 -> {
