@@ -321,6 +321,33 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
 
     // Public Navigation: 0=Home, 1=Solutions, 2=Proof, 3=Mind, 4=Lab
     var publicTab by remember { mutableStateOf(0) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+    var showMorningBrief by remember { mutableStateOf(true) }
+    var calmMode by remember { mutableStateOf(true) }
+    var briefDate by remember { mutableStateOf("") }
+    var briefItems by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
+    var briefRefreshTrigger by remember { mutableStateOf(0) }
+
+    LaunchedEffect(briefRefreshTrigger) {
+        withContext(Dispatchers.IO) {
+            try {
+                val req = Request.Builder().url("https://ahmedissamramadan.github.io/artelligence-portal/data/morning-brief.json").build()
+                OkHttpClient().newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val json = JSONObject(resp.body?.string() ?: "{}")
+                        briefDate = json.optString("date", "")
+                        val arr = json.optJSONArray("items") ?: JSONArray()
+                        val list = mutableListOf<Triple<String, String, String>>()
+                        for (i in 0 until arr.length()) {
+                            val obj = arr.getJSONObject(i)
+                            list.add(Triple(obj.optString("title"), obj.optString("category"), obj.optString("url")))
+                        }
+                        briefItems = list
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
     var proofSubTab by remember { mutableStateOf(0) } // 0=CaseStudies, 1=Collections
     var mindSubTab by remember { mutableStateOf(0) } // 0=MindNotes, 1=AIPyramid, 2=Academy
     var labSubTab by remember { mutableStateOf(0) } // 0=Quiz, 1=Readiness, 2=Connect
@@ -1520,49 +1547,112 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     // PUBLIC UNIFIED ARTELLIGENCE SUPER-APP (5 TABS)
                     when (publicTab) {
                         0 -> {
-                            // TAB 0: Command Home & Audience Compass
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // TAB 0: Calm, Breathable Command Home + Morning Brief
+                            val gap = if (calmMode) 18.dp else 12.dp
+                            val cardPad = if (calmMode) 20.dp else 14.dp
+                            LazyColumn(
+                                verticalArrangement = Arrangement.spacedBy(gap),
+                                contentPadding = PaddingValues(vertical = 8.dp)
+                            ) {
                                 item {
-                                    Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(16.dp)).border(1.dp, pal.border, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            AsyncImage(model = HEADSHOT_URL, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(68.dp).clip(CircleShape))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            AsyncImage(model = HEADSHOT_URL, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(CircleShape))
                                             Column {
-                                                Text(tr("أحمد عصام رمضان", "Ahmed Issam Ramadan"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                                Text(tr("مستشار تحوّل الأعمال ودمج الذكاء الاصطناعي · مؤسس Artelligence", "Business Transformation & AI Consultant · Founder of Artelligence"), color = pal.muted, fontSize = 12.sp)
+                                                Text(tr("أهلا أحمد", "Welcome, Ahmed"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                                Text("Artelligence Super App", color = pal.muted, fontSize = 12.sp)
                                             }
                                         }
-                                        Text(tr("اللي بياخد وقتك كل يوم، يشتغل لوحده.", "What eats your time every day, runs on its own."), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                        Text(
-                                            tr("أحوّل الشغل اليومي المتلخبط في الشركات الصغيرة والمتوسطة والمصانع وشركات التشطيبات لأنظمة بسيطة تشتغل لوحدها، بأرقام حقيقية ومن غير تعقيد.", "Turning messy daily operations in factories, finishing firms, and growing SMEs into simple autonomous systems."),
-                                            color = pal.muted, fontSize = 13.sp
-                                        )
-                                        Button(onClick = { publicTab = 1 }, modifier = Modifier.fillMaxWidth()) {
-                                            Text(tr("اطلب فيديو تشريح مجاني (دقيقتين)", "Request Free 2-Min Teardown"))
+                                        IconButton(onClick = { showSettingsDialog = true }) {
+                                            Icon(painter = painterResource(id = R.drawable.ic_art_settings), contentDescription = tr("الإعدادات", "Settings"), tint = pal.muted)
+                                        }
+                                    }
+                                }
+
+                                if (showMorningBrief) {
+                                    item {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(18.dp)).border(1.dp, pal.border, RoundedCornerShape(18.dp)).padding(cardPad),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                Text(tr("النشرة الصباحية", "Morning Brief"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                                if (briefDate.isNotEmpty()) Text(briefDate, color = pal.muted, fontSize = 12.sp)
+                                            }
+                                            if (briefItems.isEmpty()) {
+                                                Text(tr("جاري تحديث مستجدات اليوم...", "Loading today's updates..."), color = pal.muted, fontSize = 13.sp)
+                                            } else {
+                                                briefItems.take(4).forEach { (title, cat, url) ->
+                                                    Column(
+                                                        modifier = Modifier.fillMaxWidth().clickable {
+                                                            try {
+                                                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                            } catch (_: Exception) {}
+                                                        }.padding(vertical = 4.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                    ) {
+                                                        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                                        Text(cat, color = pal.muted, fontSize = 11.sp)
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
 
                                 item {
-                                    Text(tr("اختر مسارك داخل Artelligence", "Choose Your Path"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                }
-
-                                item {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         listOf(
-                                            Triple(1, tr("01 · لأصحاب المصانع وشركات التشطيب والـ SMEs", "01 · Factories, Finishing & SMEs"), tr("سُلّم الحلول، حاسبة الاستفسارات الضائعة، وطلب فيديو التشريح المجاني.", "Service ladder, lost-lead calculator & free 2-min teardown.")),
-                                            Triple(2, tr("02 · خزينة الأدلة والمتحف البصري", "02 · Verified Proof & Visual Archive"), tr("دراسات الحالة الموثقة (WASL، KHEM، منظومة التشطيبات، 92 ريل) والهويات.", "Production case studies, brand identities & 60 AI plates.")),
-                                            Triple(3, tr("03 · داخل عقلي وهرم الذكاء الاصطناعي والأكاديمية", "03 · Mind, AI Pyramid & Academy"), tr("مبادئ التفكير، مقياس النضج الذاتي، والمناهج المفتوحة.", "Live thinking notes, 5-tier AI maturity check & LMS portals."))
+                                            Triple(1, tr("الحلول والأنظمة", "Solutions & Systems"), tr("سُلّم الحلول وطلب التشريح", "Service ladder & teardown")),
+                                            Triple(2, tr("خزينة الأدلة", "Proof Vault"), tr("دراسات الحالة والمتحف البصري", "Case studies & archive")),
+                                            Triple(3, tr("العقل والأكاديمية", "Mind & Academy"), tr("المبادئ والمناهج المفتوحة", "Notes & open curriculum"))
                                         ).forEach { (targetIdx, title, sub) ->
-                                            Column(
-                                                modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).clickable { publicTab = targetIdx }.padding(14.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(16.dp)).border(1.dp, pal.border, RoundedCornerShape(16.dp)).clickable { publicTab = targetIdx }.padding(cardPad),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                                Text(sub, color = pal.muted, fontSize = 12.sp)
+                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                                    Text(sub, color = pal.muted, fontSize = 12.sp)
+                                                }
                                             }
                                         }
                                     }
                                 }
+                            }
+
+                            if (showSettingsDialog) {
+                                AlertDialog(
+                                    onDismissRequest = { showSettingsDialog = false },
+                                    title = { Text(tr("إعدادات التطبيق", "App Settings")) },
+                                    text = {
+                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                Text(tr("إظهار النشرة الصباحية", "Show Morning Brief"))
+                                                Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it })
+                                            }
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
+                                                Switch(checked = calmMode, onCheckedChange = { calmMode = it })
+                                            }
+                                            Button(onClick = { briefRefreshTrigger++; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                                                Text(tr("تحديث النشرة الآن", "Refresh Brief Now"))
+                                            }
+                                        }
+                                    },
+                                    confirmButton = {
+                                        TextButton(onClick = { showSettingsDialog = false }) {
+                                            Text(tr("إغلاق", "Close"))
+                                        }
+                                    }
+                                )
+                            }
+                        }
 
                                 item {
                                     Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
