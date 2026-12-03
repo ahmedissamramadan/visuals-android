@@ -1624,35 +1624,34 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                         }
                                     }
                                 }
-                            }
-
-                            if (showSettingsDialog) {
-                                AlertDialog(
-                                    onDismissRequest = { showSettingsDialog = false },
-                                    title = { Text(tr("إعدادات التطبيق", "App Settings")) },
-                                    text = {
-                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                Text(tr("إظهار النشرة الصباحية", "Show Morning Brief"))
-                                                Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it })
+                            item {
+                                if (showSettingsDialog) {
+                                    AlertDialog(
+                                        onDismissRequest = { showSettingsDialog = false },
+                                        title = { Text(tr("إعدادات التطبيق", "App Settings")) },
+                                        text = {
+                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(tr("إظهار النشرة الصباحية", "Show Morning Brief"))
+                                                    Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it })
+                                                }
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
+                                                    Switch(checked = calmMode, onCheckedChange = { calmMode = it })
+                                                }
+                                                Button(onClick = { briefRefreshTrigger++; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                                                    Text(tr("تحديث النشرة الآن", "Refresh Brief Now"))
+                                                }
                                             }
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
-                                                Switch(checked = calmMode, onCheckedChange = { calmMode = it })
-                                            }
-                                            Button(onClick = { briefRefreshTrigger++; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                                                Text(tr("تحديث النشرة الآن", "Refresh Brief Now"))
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { showSettingsDialog = false }) {
+                                                Text(tr("إغلاق", "Close"))
                                             }
                                         }
-                                    },
-                                    confirmButton = {
-                                        TextButton(onClick = { showSettingsDialog = false }) {
-                                            Text(tr("إغلاق", "Close"))
-                                        }
-                                    }
-                                )
+                                    )
+                                }
                             }
-                        }
 
                                 item {
                                     Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
