@@ -324,6 +324,8 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showcaseMode by remember { mutableStateOf(false) }
     var showMorningBrief by remember { mutableStateOf(true) }
+    var updateStatus by remember { mutableStateOf("") }
+    var updateDownloadUrl by remember { mutableStateOf("") }
     var calmMode by remember { mutableStateOf(true) }
     var briefDate by remember { mutableStateOf("") }
     var briefItems by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
@@ -1660,6 +1662,49 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 }
                                                 Button(onClick = { briefRefreshTrigger++; scope.launch { loadAllData(accessToken) }; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
                                                     Text(tr("تحديث النشرة والبيانات", "Refresh All Data"))
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        updateStatus = tr("جاري فحص التحديثات...", "Checking for updates...")
+                                                        updateDownloadUrl = ""
+                                                        scope.launch {
+                                                            withContext(Dispatchers.IO) {
+                                                                try {
+                                                                    val req = Request.Builder().url("https://api.github.com/repos/ahmedissamramadan/visuals-android/releases/latest").build()
+                                                                    OkHttpClient().newCall(req).execute().use { resp ->
+                                                                        if (resp.isSuccessful) {
+                                                                            val json = JSONObject(resp.body?.string() ?: "{}")
+                                                                            val tag = json.optString("tag_name", "")
+                                                                            val assets = json.optJSONArray("assets")
+                                                                            val apkUrl = if (assets != null && assets.length() > 0) assets.getJSONObject(0).optString("browser_download_url", "") else ""
+                                                                            val fallbackUrl = json.optString("html_url", "https://github.com/ahmedissamramadan/visuals-android/releases")
+                                                                            updateDownloadUrl = apkUrl.ifEmpty { fallbackUrl }
+                                                                            updateStatus = tr("أحدث إصدار متاح: $tag", "Latest release: $tag")
+                                                                        } else {
+                                                                            updateStatus = tr("تعذر فحص التحديثات (${resp.code})", "Check failed (${resp.code})")
+                                                                        }
+                                                                    }
+                                                                } catch (_: Exception) {
+                                                                    updateStatus = tr("تعذر الاتصال بـ GitHub", "Could not reach GitHub")
+                                                                }
+                                                            }
+                                                        }
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text(tr("فحص وجود تحديث للتطبيق", "Check for App Updates"))
+                                                }
+                                                if (updateStatus.isNotEmpty()) {
+                                                    Text(updateStatus, fontSize = 12.sp, color = pal.muted)
+                                                }
+                                                if (updateDownloadUrl.isNotEmpty()) {
+                                                    Button(onClick = {
+                                                        try {
+                                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateDownloadUrl)))
+                                                        } catch (_: Exception) {}
+                                                    }, modifier = Modifier.fillMaxWidth()) {
+                                                        Text(tr("تحميل التحديث الآن", "Download Update Now"))
+                                                    }
                                                 }
                                                 TextButton(onClick = { showAdminScreen = !showAdminScreen; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
                                                     Text(tr("فتح مركز القيادة (Admin)", "Open Command Studio (Admin)"))
