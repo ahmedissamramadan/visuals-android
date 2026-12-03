@@ -1560,7 +1560,8 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     }
                 } else {
                     // PUBLIC UNIFIED ARTELLIGENCE SUPER-APP (5 TABS)
-                    when (publicTab) {
+                    val activePublicTab = if (!showcaseMode && publicTab == 2) 3 else publicTab
+                    when (activePublicTab) {
                         0 -> {
                             // TAB 0: Calm, Breathable Command Home + Morning Brief
                             val gap = if (calmMode) 18.dp else 12.dp
@@ -1627,7 +1628,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                         listOf(
                                             Triple(1, tr("الحلول والأنظمة", "Solutions & Systems"), tr("سُلّم الحلول وطلب التشريح", "Service ladder & teardown")),
                                             Triple(2, tr("خزينة الأدلة", "Proof Vault"), tr("دراسات الحالة والمتحف البصري", "Case studies & archive")),
-                                            Triple(3, tr("العقل والأكاديمية", "Mind & Academy"), tr("المبادئ والمناهج المفتوحة", "Notes & open curriculum"))
+                                            Triple(if (showcaseMode) 3 else 2, tr("العقل والأكاديمية", "Mind & Academy"), tr("المبادئ والمناهج المفتوحة", "Notes & open curriculum"))
                                         ).forEach { (targetIdx, title, sub) ->
                                             Row(
                                                 modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(16.dp)).border(1.dp, pal.border, RoundedCornerShape(16.dp)).clickable { publicTab = targetIdx }.padding(cardPad),
