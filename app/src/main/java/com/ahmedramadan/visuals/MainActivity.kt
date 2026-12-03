@@ -1590,7 +1590,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     Column(
                                                         modifier = Modifier.fillMaxWidth().clickable {
                                                             try {
-                                                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                                             } catch (_: Exception) {}
                                                         }.padding(vertical = 4.dp),
                                                         verticalArrangement = Arrangement.spacedBy(2.dp)
