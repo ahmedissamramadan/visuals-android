@@ -322,6 +322,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     // Public Navigation: 0=Home, 1=Solutions, 2=Proof, 3=Mind, 4=Lab
     var publicTab by remember { mutableStateOf(0) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showcaseMode by remember { mutableStateOf(false) }
     var showMorningBrief by remember { mutableStateOf(true) }
     var calmMode by remember { mutableStateOf(true) }
     var briefDate by remember { mutableStateOf("") }
@@ -882,13 +883,8 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                         }
                     },
                     actions = {
-                        TextButton(onClick = onCycleTheme) { Text(themeLabel, color = pal.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-                        TextButton(onClick = { isAr = !isAr }) { Text(if (isAr) "EN" else "عربي", color = pal.text, fontSize = 11.sp) }
-                        IconButton(onClick = { scope.launch { loadAllData(accessToken) } }) {
-                            Icon(painter = painterResource(R.drawable.ic_art_refresh), contentDescription = "Sync", tint = pal.text, modifier = Modifier.size(22.dp))
-                        }
-                        IconButton(onClick = { showAdminScreen = !showAdminScreen }) {
-                            Icon(painter = painterResource(R.drawable.ic_art_settings), contentDescription = "Studio", tint = if (showAdminScreen) pal.accent else pal.text, modifier = Modifier.size(22.dp))
+                        IconButton(onClick = { showSettingsDialog = true }) {
+                            Icon(painter = painterResource(R.drawable.ic_art_settings), contentDescription = tr("الإعدادات", "Settings"), tint = pal.text, modifier = Modifier.size(22.dp))
                         }
                     }
                 )
@@ -896,13 +892,21 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
             bottomBar = {
                 if (!showAdminScreen && viewingWork == null && viewingCollection == null) {
                     NavigationBar(containerColor = pal.surface) {
-                        val tabs = listOf(
-                            R.drawable.ic_art_home to tr("الرئيسية", "Home"),
-                            R.drawable.ic_art_automation to tr("الحلول", "Solutions"),
-                            R.drawable.ic_art_work to tr("الأدلة", "Proof"),
-                            R.drawable.ic_art_knowledge to tr("عقلي", "Mind"),
-                            R.drawable.ic_art_agents to tr("المختبر", "Lab")
-                        )
+                        val tabs = if (showcaseMode) {
+                            listOf(
+                                R.drawable.ic_art_home to tr("الرئيسية", "Home"),
+                                R.drawable.ic_art_automation to tr("الحلول", "Solutions"),
+                                R.drawable.ic_art_work to tr("الأدلة", "Proof"),
+                                R.drawable.ic_art_knowledge to tr("عقلي", "Mind"),
+                                R.drawable.ic_art_agents to tr("المختبر", "Lab")
+                            )
+                        } else {
+                            listOf(
+                                R.drawable.ic_art_home to tr("اليوم", "Today"),
+                                R.drawable.ic_art_automation to tr("عملي", "My OS"),
+                                R.drawable.ic_art_knowledge to tr("العقل", "Mind")
+                            )
+                        }
                         tabs.forEachIndexed { idx, (icoRes, lbl) ->
                             val isSel = publicTab == idx
                             NavigationBarItem(
@@ -1587,16 +1591,19 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 Text(tr("جاري تحديث مستجدات اليوم...", "Loading today's updates..."), color = pal.muted, fontSize = 13.sp)
                                             } else {
                                                 briefItems.take(4).forEach { (title, cat, url) ->
-                                                    Column(
-                                                        modifier = Modifier.fillMaxWidth().clickable {
-                                                            try {
-                                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                                            } catch (_: Exception) {}
-                                                        }.padding(vertical = 4.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                                    ) {
-                                                        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                                        Text(cat, color = pal.muted, fontSize = 11.sp)
+                                                    val isEnglish = title.any { it in 'A'..'Z' || it in 'a'..'z' }
+                                                    CompositionLocalProvider(LocalLayoutDirection provides if (isEnglish) LayoutDirection.Ltr else LocalLayoutDirection.current) {
+                                                        Column(
+                                                            modifier = Modifier.fillMaxWidth().clickable {
+                                                                try {
+                                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                                } catch (_: Exception) {}
+                                                            }.padding(vertical = 4.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                        ) {
+                                                            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                                            Text(cat, color = pal.muted, fontSize = 11.sp)
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1632,6 +1639,10 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                         text = {
                                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(tr("وضع العرض للعملاء", "Client Showcase Mode"))
+                                                    Switch(checked = showcaseMode, onCheckedChange = { showcaseMode = it; publicTab = 0 })
+                                                }
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                                     Text(tr("إظهار النشرة الصباحية", "Show Morning Brief"))
                                                     Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it })
                                                 }
@@ -1639,8 +1650,19 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
                                                     Switch(checked = calmMode, onCheckedChange = { calmMode = it })
                                                 }
-                                                Button(onClick = { briefRefreshTrigger++; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                                                    Text(tr("تحديث النشرة الآن", "Refresh Brief Now"))
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    OutlinedButton(onClick = { isAr = !isAr }, modifier = Modifier.weight(1f)) {
+                                                        Text(if (isAr) "English" else "عربي")
+                                                    }
+                                                    OutlinedButton(onClick = onCycleTheme, modifier = Modifier.weight(1f)) {
+                                                        Text(themeLabel)
+                                                    }
+                                                }
+                                                Button(onClick = { briefRefreshTrigger++; scope.launch { loadAllData(accessToken) }; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                                                    Text(tr("تحديث النشرة والبيانات", "Refresh All Data"))
+                                                }
+                                                TextButton(onClick = { showAdminScreen = !showAdminScreen; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                                                    Text(tr("فتح مركز القيادة (Admin)", "Open Command Studio (Admin)"))
                                                 }
                                             }
                                         },
