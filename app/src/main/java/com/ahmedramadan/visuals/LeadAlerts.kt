@@ -60,7 +60,17 @@ object LeadAlerts {
         }
     }
 
+    fun cancel(context: Context) {
+        try {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(1001)
+        } catch (_: Exception) {
+        }
+    }
+
     fun notify(context: Context, title: String, body: String) {
+        if (!SettingsStore.notificationsEnabled(context)) return
         try {
             ensureChannel(context)
             val open = PendingIntent.getActivity(

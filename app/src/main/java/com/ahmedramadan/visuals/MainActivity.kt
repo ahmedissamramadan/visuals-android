@@ -16,6 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,15 +78,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             // 0=Obsidian, 1=Acid (#D5FF5F), 2=Warm Paper, 3=Cobalt (#244BEE)
-            var themeIdx by rememberSaveable { mutableStateOf(0) }
-            val themeNames = listOf("Obsidian", "Acid", "Paper", "Cobalt")
-            val pal = when (themeIdx) {
-                1 -> AcidPalette
-                2 -> PaperPalette
-                3 -> CobaltPalette
-                else -> ObsidianPalette
+            val appContext = LocalContext.current
+            var themeMode by remember { mutableStateOf(SettingsStore.themeMode(appContext)) }
+            val darkBySystem = isSystemInDarkTheme()
+            val isDark = when (themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> darkBySystem
             }
-            val isDark = themeIdx == 0 || themeIdx == 1
+            val pal = if (isDark) ObsidianPalette else PaperPalette
             val scheme = if (isDark) {
                 darkColorScheme(
                     background = pal.bg,
@@ -110,8 +111,11 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = pal.bg) {
                     ArtelligenceApp(
                         pal = pal,
-                        themeLabel = themeNames[themeIdx],
-                        onCycleTheme = { themeIdx = (themeIdx + 1) % 4 }
+                        themeMode = themeMode,
+                        onThemeModeChange = {
+                            themeMode = it
+                            SettingsStore.setThemeMode(appContext, it)
+                        }
                     )
                 }
             }
@@ -121,7 +125,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Unit) {
+fun ArtelligenceApp(pal: ArtPalette, themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
     val client = remember { OkHttpClient() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -129,16 +133,24 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
         LeadAlerts.ensureChannel(context)
-        LeadAlerts.schedule(context)
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (SettingsStore.notificationsEnabled(context)) {
+            LeadAlerts.schedule(context)
+            if (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
     }
 
-    var isAr by rememberSaveable { mutableStateOf(true) }
+    var language by remember { mutableStateOf(SettingsStore.language(context)) }
+    val isAr = language == AppLanguage.AR
+    var showSettingsScreen by remember { mutableStateOf(false) }
+    var notificationsOn by remember { mutableStateOf(SettingsStore.notificationsEnabled(context)) }
+    val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
+        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
     fun tr(ar: String, en: String) = if (isAr) ar else en
 
     // Cloud Data
@@ -613,14 +625,6 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                             Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
                             Switch(checked = calmMode, onCheckedChange = { calmMode = it; prefs.edit().putBoolean("calmMode", it).apply() })
                         }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { isAr = !isAr }, modifier = Modifier.weight(1f)) {
-                                Text(if (isAr) "English" else "عربي")
-                            }
-                            OutlinedButton(onClick = onCycleTheme, modifier = Modifier.weight(1f)) {
-                                Text(themeLabel)
-                            }
-                        }
                         Button(onClick = { briefRefreshTrigger++; scope.launch { loadAllData(accessToken) }; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
                             Text(tr("تحديث النشرة والبيانات", "Refresh All Data"))
                         }
@@ -680,6 +684,53 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
             )
         }
 
+        if (showSettingsScreen) {
+            SettingsScreen(
+                pal = pal,
+                language = language,
+                themeMode = themeMode,
+                notificationsEnabled = notificationsOn,
+                notificationsAllowed = notificationsAllowed,
+                displayName = currentAdminName,
+                signedIn = accessToken != null,
+                onLanguage = {
+                    language = it
+                    SettingsStore.setLanguage(context, it)
+                },
+                onThemeMode = onThemeModeChange,
+                onNotifications = { enabled ->
+                    notificationsOn = enabled
+                    SettingsStore.setNotificationsEnabled(context, enabled)
+                    if (enabled) {
+                        LeadAlerts.ensureChannel(context)
+                        LeadAlerts.schedule(context)
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    } else {
+                        LeadAlerts.cancel(context)
+                    }
+                },
+                onAllowNotifications = {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+                onSignOut = {
+                    signOut()
+                    showSettingsScreen = false
+                },
+                onMoreOptions = {
+                    showSettingsScreen = false
+                    showSettingsDialog = true
+                },
+                onClose = { showSettingsScreen = false }
+            )
+        }
+
         Scaffold(
             containerColor = pal.bg,
             topBar = {
@@ -705,7 +756,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                         }
                     },
                     actions = {
-                        IconButton(onClick = { showSettingsDialog = true }) {
+                        IconButton(onClick = { showSettingsScreen = true }) {
                             Icon(painter = painterResource(R.drawable.ic_art_settings), contentDescription = tr("الإعدادات", "Settings"), tint = pal.text, modifier = Modifier.size(22.dp))
                         }
                     }
@@ -1377,7 +1428,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 Text("Artelligence Super App", color = pal.muted, fontSize = 12.sp)
                                             }
                                         }
-                                        IconButton(onClick = { showSettingsDialog = true }) {
+                                        IconButton(onClick = { showSettingsScreen = true }) {
                                             Icon(painter = painterResource(id = R.drawable.ic_art_settings), contentDescription = tr("الإعدادات", "Settings"), tint = pal.muted)
                                         }
                                     }
