@@ -316,23 +316,9 @@ fun ArtelligenceApp(
     var loadError by remember { mutableStateOf<String?>(null) }
     var offlineMode by remember { mutableStateOf(false) }
 
-    fun openUrl(url: String) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Exception) {}
-    }
+    fun openUrl(url: String) = AppActions.openUrl(context, url)
 
-    fun copyAndShareText(text: String) {
-        try {
-            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cb.setPrimaryClip(ClipData.newPlainText("Artelligence", text))
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
-            }
-            context.startActivity(Intent.createChooser(sendIntent, "Artelligence"))
-        } catch (_: Exception) {}
-    }
+    fun copyAndShareText(text: String) = AppActions.copyAndShareText(context, text)
 
 
     fun startChallenge(pool: List<WorkItem>) {
@@ -1871,16 +1857,5 @@ fun ArtelligenceApp(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun StatCard(pal: ArtPalette, label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = pal.text)
-        Text(label, fontSize = 11.sp, color = pal.muted)
     }
 }

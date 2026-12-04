@@ -70,3 +70,14 @@ internal fun WorkRow(w: WorkItem, pal: ArtPalette, isArabic: Boolean, onClick: (
         if (w.isFeatured) Text("★", color = pal.accent)
     }
 }
+
+@Composable
+fun StatCard(pal: ArtPalette, label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = pal.text)
+        Text(label, fontSize = 11.sp, color = pal.muted)
+    }
+}
