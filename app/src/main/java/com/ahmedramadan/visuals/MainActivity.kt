@@ -962,9 +962,9 @@ fun ArtelligenceApp(
                                                 loadAllData(token)
                                             }
                                         }
-                                    }) { Text(if (currentCol.isPublished) tr("إخفاء المجموعة", "Hide") else tr("نشر المجموعة", "Publish")) }
+                                    }) { Text(if (currentCol.isPublished) tr(Str.HIDE) else tr(Str.PUBLISH)) }
                                     OutlinedButton(onClick = { confirmDeleteCol = currentCol }, colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)) {
-                                        Text(tr("حذف", "Delete"))
+                                        Text(tr(Str.DELETE_2))
                                     }
                                 }
                             }
@@ -1000,7 +1000,7 @@ fun ArtelligenceApp(
                                     isLoading = true; loginError = null
                                     val email = username.trim()
                                     if (!email.contains("@")) {
-                                        loginError = tr("استخدم الإيميل الكامل (فيه @) بدل المعرّف المختصر", "Use your full email address instead of a short handle")
+                                        loginError = tr(Str.USE_YOUR_FULL_EMAIL_ADDRESS_INSTEAD_OF_A_S)
                                         isLoading = false
                                         return@launch
                                     }
@@ -1015,7 +1015,7 @@ fun ArtelligenceApp(
                                         accessToken = tok
                                         DeviceTokens.registerCurrent(context, tok)
                                         loadAllData(tok)
-                                    } else loginError = tr("بيانات الدخول غير صحيحة", "Invalid credentials")
+                                    } else loginError = tr(Str.INVALID_CREDENTIALS)
                                     isLoading = false
                                 }
                             }
@@ -1048,13 +1048,13 @@ fun ArtelligenceApp(
                                     item {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Text(tr("الـ Mini-CRM وماكينة التشريح ($currentAdminName)", "Mini-CRM & Teardowns ($currentAdminName)"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                            TextButton(onClick = { signOut() }) { Text(tr("خروج", "Sign Out"), color = DangerRed) }
+                                            TextButton(onClick = { signOut() }) { Text(tr(Str.SIGN_OUT), color = DangerRed) }
                                         }
                                     }
                                     item {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            StatCard(pal, tr("عقود موقعة (مصر)", "Signed EGP"), "${totals.signedEgp} EGP", Modifier.weight(1f))
-                                            StatCard(pal, tr("MRR موقّع (USD)", "Signed MRR"), "$${totals.signedUsd}", Modifier.weight(1f))
+                                            StatCard(pal, tr(Str.SIGNED_EGP), "${totals.signedEgp} EGP", Modifier.weight(1f))
+                                            StatCard(pal, tr(Str.SIGNED_MRR), "$${totals.signedUsd}", Modifier.weight(1f))
                                         }
                                     }
                                     if (teardownReqs.isNotEmpty()) {
@@ -1065,7 +1065,7 @@ fun ArtelligenceApp(
                                                 Text("${td.senderName} · ${td.companyName} [${td.status.uppercase()}]", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                                 Text("${td.url} · ${td.contact}", color = pal.muted, fontSize = 12.sp)
                                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    OutlinedButton(onClick = { openUrl(td.url) }) { Text(tr("فتح الرابط", "Open URL"), fontSize = 11.sp) }
+                                                    OutlinedButton(onClick = { openUrl(td.url) }) { Text(tr(Str.OPEN_URL), fontSize = 11.sp) }
                                                     Button(onClick = {
                                                         val token = accessToken ?: return@Button
                                                         val nextSt = tdStatuses[(tdStatuses.indexOf(td.status) + 1) % tdStatuses.size]
@@ -1076,17 +1076,17 @@ fun ArtelligenceApp(
                                                                 loadAllData(token)
                                                             }
                                                         }
-                                                    }) { Text(tr("تغيير الحالة", "Next Status"), fontSize = 11.sp) }
+                                                    }) { Text(tr(Str.NEXT_STATUS), fontSize = 11.sp) }
                                                 }
                                             }
                                         }
                                     }
                                     item {
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr("إضافة عميل محتمل لخطة الـ 21 يوماً", "Add Prospect to 21-Day Pipeline"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                            OutlinedTextField(value = newCrmComp, onValueChange = { newCrmComp = it }, label = { Text(tr("اسم الشركة أو المصنع", "Company Name")) }, modifier = Modifier.fillMaxWidth())
+                                            Text(tr(Str.ADD_PROSPECT_TO_21_DAY_PIPELINE), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            OutlinedTextField(value = newCrmComp, onValueChange = { newCrmComp = it }, label = { Text(tr(Str.COMPANY_NAME)) }, modifier = Modifier.fillMaxWidth())
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                OutlinedTextField(value = newCrmPerson, onValueChange = { newCrmPerson = it }, label = { Text(tr("صاحب القرار", "Decision Maker")) }, modifier = Modifier.weight(1f))
+                                                OutlinedTextField(value = newCrmPerson, onValueChange = { newCrmPerson = it }, label = { Text(tr(Str.DECISION_MAKER)) }, modifier = Modifier.weight(1f))
                                                 OutlinedTextField(value = newCrmEgp, onValueChange = { newCrmEgp = it }, label = { Text("EGP") }, modifier = Modifier.weight(0.7f))
                                             }
                                             Button(onClick = {
@@ -1101,7 +1101,7 @@ fun ArtelligenceApp(
                                                     }
                                                     newCrmComp = ""; newCrmPerson = ""
                                                 }
-                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr("+ إضافة للـ Mini-CRM", "+ Add to CRM")) }
+                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.ADD_TO_CRM)) }
                                         }
                                     }
                                     items(crmDeals) { d ->
@@ -1122,7 +1122,7 @@ fun ArtelligenceApp(
                                                             loadAllData(token)
                                                         }
                                                     }
-                                                }) { Text(if (d.isSigned) tr("✓ عقد موقّع", "✓ Signed") else tr("توثيق عقد", "Sign"), fontSize = 11.sp) }
+                                                }) { Text(if (d.isSigned) tr(Str.SIGNED) else tr(Str.SIGN), fontSize = 11.sp) }
                                             }
                                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 OutlinedButton(onClick = {
@@ -1134,16 +1134,16 @@ fun ArtelligenceApp(
                                                             loadAllData(token)
                                                         }
                                                     }
-                                                }) { Text(tr("المرحلة التالية", "Next Stage"), fontSize = 11.sp) }
+                                                }) { Text(tr(Str.NEXT_STAGE), fontSize = 11.sp) }
                                                 OutlinedButton(onClick = {
                                                     copyAndShareText("أهلاً ${d.decisionMaker.ifBlank { "بك" }}، عملت تشريح سريع (دقيقتين) لحساب ${d.companyName}، وطلّعت فيه 3 أماكن ممكن يكون بيضيع فيها عميل، وحاجة تقدروا تعدّلوها النهارده من غير أي حد. مش عرض بيع، لو لقيته مفيد يسعدني أوريك الباقي في 15 دقيقة. أحمد · Artelligence")
-                                                }) { Text(tr("إرسال رسالة 1", "Share Msg 1"), fontSize = 11.sp) }
+                                                }) { Text(tr(Str.SHARE_MSG_1), fontSize = 11.sp) }
                                                 OutlinedButton(onClick = {
                                                     copyAndShareText("${d.decisionMaker.ifBlank { "أهلاً بك" }}، لحقت تشوف الفيديو؟ النقطة التالتة (وقت الرد) هي اللي غالباً بتفرق أكتر في التعاقدات.")
-                                                }) { Text(tr("متابعة يوم 3", "Day 3"), fontSize = 11.sp) }
+                                                }) { Text(tr(Str.DAY_3), fontSize = 11.sp) }
                                                 OutlinedButton(onClick = {
                                                     copyAndShareText("مش هزنّ عليك تاني، لو الموضوع بقى أولوية بعدين الفيديو عندك، وأنا موجود على الواتساب +20 150 165 6010. أحمد · Artelligence")
-                                                }) { Text(tr("متابعة يوم 7", "Day 7"), fontSize = 11.sp) }
+                                                }) { Text(tr(Str.DAY_7), fontSize = 11.sp) }
                                             }
                                         }
                                     }
@@ -1152,11 +1152,11 @@ fun ArtelligenceApp(
                             1 -> {
                                 // TAB 1: Case Studies Anonymization Governance + Collections CRUD
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    item { Text(tr("حوكمة دراسات الحالة وخصوصية العملاء", "Case Studies & Anonymization"), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                                    item { Text(tr(Str.CASE_STUDIES_ANONYMIZATION), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
                                     items(caseStudies) { cs ->
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Text(if (cs.isAnonymized && cs.anonTitleAr.isNotBlank()) cs.anonTitleAr else cs.titleAr, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                            Text(if (cs.isAnonymized) tr("🔒 معروض بدون ذكر الاسم التجاري", "🔒 Anonymized Mode") else tr("🌐 معروض بالاسم الصريح", "🌐 Named Mode"), color = pal.muted, fontSize = 11.sp)
+                                            Text(if (cs.isAnonymized) tr(Str.ANONYMIZED_MODE) else tr(Str.NAMED_MODE), color = pal.muted, fontSize = 11.sp)
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 Button(onClick = {
                                                     val token = accessToken ?: return@Button
@@ -1168,7 +1168,7 @@ fun ArtelligenceApp(
                                                             loadAllData(token)
                                                         }
                                                     }
-                                                }) { Text(if (cs.isAnonymized) tr("تفعيل الاسم الصريح", "Reveal Name") else tr("إخفاء الاسم", "Anonymize"), fontSize = 11.sp) }
+                                                }) { Text(if (cs.isAnonymized) tr(Str.REVEAL_NAME) else tr(Str.ANONYMIZE), fontSize = 11.sp) }
                                                 OutlinedButton(onClick = {
                                                     val token = accessToken ?: return@OutlinedButton
                                                     val nextPub = !cs.isPublished
@@ -1179,7 +1179,7 @@ fun ArtelligenceApp(
                                                             loadAllData(token)
                                                         }
                                                     }
-                                                }) { Text(if (cs.isPublished) tr("إخفاء", "Hide") else tr("نشر", "Publish"), fontSize = 11.sp) }
+                                                }) { Text(if (cs.isPublished) tr(Str.HIDE_2) else tr(Str.PUBLISH_2), fontSize = 11.sp) }
                                             }
                                         }
                                     }
@@ -1187,10 +1187,10 @@ fun ArtelligenceApp(
                                     item { Spacer(Modifier.height(6.dp)); Text(tr("إدارة المجموعات البصرية (${collections.size})", "Collections Governance (${collections.size})"), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
                                     item {
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr("إنشاء مجموعة جديدة", "New Collection"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text(tr(Str.NEW_COLLECTION), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                             OutlinedTextField(value = newColSlug, onValueChange = { newColSlug = it }, label = { Text("Slug") }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newColAr, onValueChange = { newColAr = it }, label = { Text(tr("الاسم بالعربي", "Arabic Title")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newColEn, onValueChange = { newColEn = it }, label = { Text(tr("الاسم بالإنجليزي", "English Title")) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newColAr, onValueChange = { newColAr = it }, label = { Text(tr(Str.ARABIC_TITLE_2)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newColEn, onValueChange = { newColEn = it }, label = { Text(tr(Str.ENGLISH_TITLE_2)) }, modifier = Modifier.fillMaxWidth())
                                             Button(onClick = {
                                                 val token = accessToken ?: return@Button
                                                 if (newColSlug.isBlank()) return@Button
@@ -1204,14 +1204,14 @@ fun ArtelligenceApp(
                                                     }
                                                     newColSlug = ""; newColAr = ""; newColEn = ""
                                                 }
-                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr("إنشاء المجموعة", "Create Collection")) }
+                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.CREATE_COLLECTION)) }
                                         }
                                     }
                                     items(collections) { c ->
                                         Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).clickable { viewingCollection = c }.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(if (isAr) c.titleAr else c.titleEn, fontWeight = FontWeight.SemiBold, color = if (c.isPublished) pal.text else pal.muted)
-                                                Text(if (c.isPublished) tr("منشورة · اضغط للاستعراض", "Published · Tap to inspect") else tr("مخفية · اضغط للاستعراض", "Hidden · Tap to inspect"), color = pal.muted, fontSize = 11.sp)
+                                                Text(if (c.isPublished) tr(Str.PUBLISHED_TAP_TO_INSPECT) else tr(Str.HIDDEN_TAP_TO_INSPECT), color = pal.muted, fontSize = 11.sp)
                                             }
                                             Row {
                                                 TextButton(onClick = {
@@ -1224,8 +1224,8 @@ fun ArtelligenceApp(
                                                             loadAllData(token)
                                                         }
                                                     }
-                                                }) { Text(if (c.isPublished) tr("إخفاء", "Hide") else tr("نشر", "Publish")) }
-                                                TextButton(onClick = { confirmDeleteCol = c }) { Text(tr("حذف", "Del"), color = DangerRed) }
+                                                }) { Text(if (c.isPublished) tr(Str.HIDE_2) else tr(Str.PUBLISH_2)) }
+                                                TextButton(onClick = { confirmDeleteCol = c }) { Text(tr(Str.DEL), color = DangerRed) }
                                             }
                                         }
                                     }
@@ -1236,21 +1236,21 @@ fun ArtelligenceApp(
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     item {
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr("رفع أعمال جديدة (تحويل تلقائي لـ WebP)", "Upload Works (Auto WebP)"), fontWeight = FontWeight.Bold)
+                                            Text(tr(Str.UPLOAD_WORKS_AUTO_WEBP), fontWeight = FontWeight.Bold)
                                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 collections.forEachIndexed { idx, col ->
                                                     FilterChip(selected = selectedColIndex == idx, onClick = { selectedColIndex = idx }, label = { Text(if (isAr) col.titleAr else col.titleEn) })
                                                 }
                                             }
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                listOf("camera" to tr("📷 كاميرا", "Camera"), "ai" to tr("✨ ذكاء", "AI"), "design" to tr("🎨 تصميم", "Design")).forEach { (o, l) ->
+                                                listOf("camera" to tr(Str.CAMERA_2), "ai" to tr(Str.AI_2), "design" to tr(Str.DESIGN_2)).forEach { (o, l) ->
                                                     FilterChip(selected = selectedOrigin == o, onClick = { selectedOrigin = o }, label = { Text(l) })
                                                 }
                                             }
-                                            OutlinedTextField(value = uploadTitleAr, onValueChange = { uploadTitleAr = it }, label = { Text(tr("العنوان بالعربي", "Arabic Title")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = uploadTitleEn, onValueChange = { uploadTitleEn = it }, label = { Text(tr("العنوان بالإنجليزي", "English Title")) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = uploadTitleAr, onValueChange = { uploadTitleAr = it }, label = { Text(tr(Str.ARABIC_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = uploadTitleEn, onValueChange = { uploadTitleEn = it }, label = { Text(tr(Str.ENGLISH_TITLE)) }, modifier = Modifier.fillMaxWidth())
                                             Button(onClick = { picker.launch("image/*") }, enabled = !isLoading, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                                                Text(if (isLoading) tr("جاري الرفع...", "Uploading...") else tr("اختيار صور ورفعها", "Pick Images & Upload"))
+                                                Text(if (isLoading) tr(Str.UPLOADING) else tr(Str.PICK_IMAGES_UPLOAD))
                                             }
                                             if (uploadStatus.isNotBlank()) Text(uploadStatus, color = GreenOk, fontSize = 12.sp)
                                         }
@@ -1272,15 +1272,15 @@ fun ArtelligenceApp(
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     item {
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr("مصنع المحتوى (4 بوابات + فحص الحمض النووي)", "4-Gate Content Mission Studio"), fontWeight = FontWeight.Bold)
-                                            OutlinedTextField(value = newCpTitle, onValueChange = { newCpTitle = it }, label = { Text(tr("عنوان الكاروسيل أو التجربة", "Carousel / Story Title")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newCpHook, onValueChange = { newCpHook = it }, label = { Text(tr("خطّاف الشريحة الأولى", "Slide 1 Hook")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newCpProof, onValueChange = { newCpProof = it }, label = { Text(tr("مصدر الدليل الموثق", "Verified Evidence Source")) }, modifier = Modifier.fillMaxWidth())
+                                            Text(tr(Str.K_4_GATE_CONTENT_MISSION_STUDIO), fontWeight = FontWeight.Bold)
+                                            OutlinedTextField(value = newCpTitle, onValueChange = { newCpTitle = it }, label = { Text(tr(Str.CAROUSEL_STORY_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newCpHook, onValueChange = { newCpHook = it }, label = { Text(tr(Str.SLIDE_1_HOOK)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newCpProof, onValueChange = { newCpProof = it }, label = { Text(tr(Str.VERIFIED_EVIDENCE_SOURCE)) }, modifier = Modifier.fillMaxWidth())
                                             if (cpStatusMsg.isNotBlank()) Text(cpStatusMsg, color = DangerRed, fontSize = 12.sp)
                                             Button(onClick = {
                                                 val token = accessToken ?: return@Button
                                                 if (newCpTitle.contains("\u2014") || newCpHook.contains("\u2014")) {
-                                                    cpStatusMsg = tr("مرفوض: يحتوي على شرطة طويلة محظورة!", "Rejected: Contains forbidden Em Dash!")
+                                                    cpStatusMsg = tr(Str.REJECTED_CONTAINS_FORBIDDEN_EM_DASH)
                                                     return@Button
                                                 }
                                                 cpStatusMsg = ""
@@ -1293,7 +1293,7 @@ fun ArtelligenceApp(
                                                     }
                                                     newCpTitle = ""; newCpHook = ""; newCpProof = ""
                                                 }
-                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr("فحص وحفظ في البوابة 1", "Validate DNA & Save Gate 1")) }
+                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.VALIDATE_DNA_SAVE_GATE_1)) }
                                         }
                                     }
                                     items(contentItems) { cp ->
@@ -1310,7 +1310,7 @@ fun ArtelligenceApp(
                                                             loadAllData(token)
                                                         }
                                                     }
-                                                }) { Text(tr("ترقية البوابة", "Next Gate"), fontSize = 11.sp) }
+                                                }) { Text(tr(Str.NEXT_GATE), fontSize = 11.sp) }
                                                 Button(onClick = {
                                                     val token = accessToken ?: return@Button
                                                     val nextSt = if (cp.status == "approved") "draft" else "approved"
@@ -1321,7 +1321,7 @@ fun ArtelligenceApp(
                                                             loadAllData(token)
                                                         }
                                                     }
-                                                }) { Text(if (cp.status == "approved") tr("✓ معتمد", "✓ Approved") else tr("اعتماد للنشر", "Approve"), fontSize = 11.sp) }
+                                                }) { Text(if (cp.status == "approved") tr(Str.APPROVED) else tr(Str.APPROVE), fontSize = 11.sp) }
                                             }
                                         }
                                     }
@@ -1332,11 +1332,11 @@ fun ArtelligenceApp(
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     item {
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr("نشر تدوينة حية في «داخل عقلي»", "Publish Live Mind Note"), fontWeight = FontWeight.Bold)
-                                            OutlinedTextField(value = newNoteAr, onValueChange = { newNoteAr = it }, label = { Text(tr("العنوان بالعربي", "Arabic Title")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newNoteEn, onValueChange = { newNoteEn = it }, label = { Text(tr("العنوان بالإنجليزي", "English Title")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newNoteBodyAr, onValueChange = { newNoteBodyAr = it }, label = { Text(tr("النص بالعربي", "Arabic Body")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newNoteBodyEn, onValueChange = { newNoteBodyEn = it }, label = { Text(tr("النص بالإنجليزي", "English Body")) }, modifier = Modifier.fillMaxWidth())
+                                            Text(tr(Str.PUBLISH_LIVE_MIND_NOTE), fontWeight = FontWeight.Bold)
+                                            OutlinedTextField(value = newNoteAr, onValueChange = { newNoteAr = it }, label = { Text(tr(Str.ARABIC_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newNoteEn, onValueChange = { newNoteEn = it }, label = { Text(tr(Str.ENGLISH_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newNoteBodyAr, onValueChange = { newNoteBodyAr = it }, label = { Text(tr(Str.ARABIC_BODY)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newNoteBodyEn, onValueChange = { newNoteBodyEn = it }, label = { Text(tr(Str.ENGLISH_BODY)) }, modifier = Modifier.fillMaxWidth())
                                             Button(onClick = {
                                                 val token = accessToken ?: return@Button
                                                 scope.launch {
@@ -1355,14 +1355,14 @@ fun ArtelligenceApp(
                                                     }
                                                     newNoteAr = ""; newNoteEn = ""; newNoteBodyAr = ""; newNoteBodyEn = ""
                                                 }
-                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr("نشر في عقلي الآن", "Publish Note")) }
+                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.PUBLISH_NOTE)) }
                                         }
                                     }
                                     item {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Text(tr("البريفات الاستراتيجية (${briefs.size})", "Strategic Briefs (${briefs.size})"), fontWeight = FontWeight.Bold)
                                             OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/dashboard.html") }) {
-                                                Text(tr("لوحة البريف ↗", "Briefs Web ↗"), fontSize = 11.sp)
+                                                Text(tr(Str.BRIEFS_WEB), fontSize = 11.sp)
                                             }
                                         }
                                     }
@@ -1407,7 +1407,7 @@ fun ArtelligenceApp(
                                                         loadAllData(token)
                                                     }
                                                 }
-                                            }) { Text(if (inq.isResolved) tr("مكتمل", "Done") else tr("تمييز كمكتمل", "Resolve")) }
+                                            }) { Text(if (inq.isResolved) tr(Str.DONE) else tr(Str.RESOLVE)) }
                                         }
                                     }
                                     item { Text(tr("سجل التدقيق الإداري (${auditLogs.size})", "Admin Audit Trail (${auditLogs.size})"), fontWeight = FontWeight.Bold) }
@@ -1445,12 +1445,12 @@ fun ArtelligenceApp(
                                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                             AsyncImage(model = HEADSHOT_URL, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(CircleShape))
                                             Column {
-                                                Text(tr("أهلا أحمد", "Welcome, Ahmed"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                                Text(tr(Str.WELCOME_AHMED), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                                 Text("Artelligence Super App", color = pal.muted, fontSize = 12.sp)
                                             }
                                         }
                                         IconButton(onClick = { showSettingsScreen = true }) {
-                                            Icon(painter = painterResource(id = R.drawable.ic_art_settings), contentDescription = tr("الإعدادات", "Settings"), tint = pal.muted)
+                                            Icon(painter = painterResource(id = R.drawable.ic_art_settings), contentDescription = tr(Str.SETTINGS_TITLE), tint = pal.muted)
                                         }
                                     }
                                 }
@@ -1462,11 +1462,11 @@ fun ArtelligenceApp(
                                             verticalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                Text(tr("النشرة الصباحية", "Morning Brief"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                                Text(tr(Str.MORNING_BRIEF), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                                 if (briefDate.isNotEmpty()) Text(briefDate, color = pal.muted, fontSize = 12.sp)
                                             }
                                             if (briefItems.isEmpty()) {
-                                                Text(tr("جاري تحديث مستجدات اليوم...", "Loading today's updates..."), color = pal.muted, fontSize = 13.sp)
+                                                Text(tr(Str.LOADING_TODAY_S_UPDATES), color = pal.muted, fontSize = 13.sp)
                                             } else {
                                                 briefItems.take(4).forEach { (title, cat, url) ->
                                                     val isEnglish = title.any { it in 'A'..'Z' || it in 'a'..'z' }
@@ -1492,9 +1492,9 @@ fun ArtelligenceApp(
                                 item {
                                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         listOf(
-                                            Triple(1, tr("الحلول والأنظمة", "Solutions & Systems"), tr("سُلّم الحلول وطلب التشريح", "Service ladder & teardown")),
-                                            Triple(2, tr("خزينة الأدلة", "Proof Vault"), tr("دراسات الحالة والمتحف البصري", "Case studies & archive")),
-                                            Triple(if (showcaseMode) 3 else 2, tr("العقل والأكاديمية", "Mind & Academy"), tr("المبادئ والمناهج المفتوحة", "Notes & open curriculum"))
+                                            Triple(1, tr(Str.SOLUTIONS_SYSTEMS), tr(Str.SERVICE_LADDER_TEARDOWN)),
+                                            Triple(2, tr(Str.PROOF_VAULT), tr(Str.CASE_STUDIES_ARCHIVE)),
+                                            Triple(if (showcaseMode) 3 else 2, tr(Str.MIND_ACADEMY), tr(Str.NOTES_OPEN_CURRICULUM))
                                         ).forEach { (targetIdx, title, sub) ->
                                             Row(
                                                 modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(16.dp)).border(1.dp, pal.border, RoundedCornerShape(16.dp)).clickable { publicTab = targetIdx }.padding(cardPad),
@@ -1512,18 +1512,18 @@ fun ArtelligenceApp(
 
                                 item {
                                     Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(tr("ميثاق الصدق: ما لا نفعله", "What We Never Do"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                        Text(tr("• لا نؤلف أرقام عائد مالي أو قصص عملاء غير موثقة.", "• Zero fabricated ROI or unverified client claims."), color = pal.muted, fontSize = 12.sp)
-                                        Text(tr("• لا نبيع أدوات معقدة لا يحتاجها فريقك.", "• Zero bloated AI tool stacks your team does not need."), color = pal.muted, fontSize = 12.sp)
-                                        Text(tr("• لا التزام شهري قبل إثبات تحسن خط الأساس في 30 يوماً.", "• Zero long retainers before proving 30-day baseline impact."), color = pal.muted, fontSize = 12.sp)
+                                        Text(tr(Str.WHAT_WE_NEVER_DO), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text(tr(Str.ZERO_FABRICATED_ROI_OR_UNVERIFIED_CLIENT_C), color = pal.muted, fontSize = 12.sp)
+                                        Text(tr(Str.ZERO_BLOATED_AI_TOOL_STACKS_YOUR_TEAM_DOES), color = pal.muted, fontSize = 12.sp)
+                                        Text(tr(Str.ZERO_LONG_RETAINERS_BEFORE_PROVING_30_DAY), color = pal.muted, fontSize = 12.sp)
                                     }
                                 }
 
                                 item {
                                     Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(tr("من وراء هذه المنصة؟", "Who Built This Platform?"), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text(tr(Str.WHO_BUILT_THIS_PLATFORM), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                         Text(
-                                            tr("خريج ليسانس الحقوق - جامعة الزقازيق (2022)، لم أمارس المحاماة يوماً، وبنيت كامل خبرتي في التصميم والبرمجة وقواعد البيانات وأتمتة الذكاء الاصطناعي بالتعلم الذاتي والتطبيق العملي المباشر.", "LL.B., Zagazig University (2022), never practiced law. 100% self-taught across UI/UX, full-stack web/mobile, databases, and AI workflow automation."),
+                                            tr(Str.LL_B_ZAGAZIG_UNIVERSITY_2022_NEVER_PRACTIC),
                                             color = pal.muted, fontSize = 12.sp
                                         )
                                     }
@@ -1535,14 +1535,14 @@ fun ArtelligenceApp(
                                 // TAB 1 (Personal OS): Quick Capture Ideas & Workspace
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                                     item {
-                                        Text(tr("مساحة عملي والأفكار", "My OS & Quick Capture"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr(Str.MY_OS_QUICK_CAPTURE), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                     }
                                     item {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                             OutlinedTextField(
                                                 value = newIdeaText,
                                                 onValueChange = { newIdeaText = it },
-                                                placeholder = { Text(tr("سجل فكرة أو مهمة سريعة...", "Capture a quick idea or task...")) },
+                                                placeholder = { Text(tr(Str.CAPTURE_A_QUICK_IDEA_OR_TASK)) },
                                                 modifier = Modifier.weight(1f),
                                                 singleLine = true
                                             )
@@ -1555,7 +1555,7 @@ fun ArtelligenceApp(
                                                     newIdeaText = ""
                                                 }
                                             }) {
-                                                Text(tr("حفظ", "Save"))
+                                                Text(tr(Str.SAVE))
                                             }
                                         }
                                     }
@@ -1571,13 +1571,13 @@ fun ArtelligenceApp(
                                                 myIdeas = updated
                                                 prefs.edit().putString("myIdeas", updated.joinToString("\n")).apply()
                                             }) {
-                                                Text(tr("تم", "Done"))
+                                                Text(tr(Str.DONE_2))
                                             }
                                         }
                                     }
                                     item {
                                         OutlinedButton(onClick = { showAdminScreen = true }, modifier = Modifier.fillMaxWidth()) {
-                                            Text(tr("فتح مركز القيادة وإدارة العملاء (CRM)", "Open Command Studio (CRM)"))
+                                            Text(tr(Str.OPEN_COMMAND_STUDIO_CRM))
                                         }
                                     }
                                 }
@@ -1590,9 +1590,9 @@ fun ArtelligenceApp(
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 item {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text(tr("سُلّم الحلول و Growth OS", "ABTI x Growth OS Ladder"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                        Text(tr(Str.ABTI_X_GROWTH_OS_LADDER), fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            FilterChip(selected = !useUsd, onClick = { useUsd = false; avgOrderVal = "15000" }, label = { Text(tr("مصر (ج.م)", "EGP")) })
+                                            FilterChip(selected = !useUsd, onClick = { useUsd = false; avgOrderVal = "15000" }, label = { Text(tr(Str.EGP)) })
                                             FilterChip(selected = useUsd, onClick = { useUsd = true; avgOrderVal = "1200" }, label = { Text("GCC (USD)") })
                                         }
                                     }
@@ -1610,23 +1610,23 @@ fun ArtelligenceApp(
                                 }
                                 item {
                                     Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(tr("حاسبة الاستفسارات الضائعة (شفافة 100%)", "Transparent Lost-Inquiry Calculator"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        Text(tr(Str.TRANSPARENT_LOST_INQUIRY_CALCULATOR), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                         Text(tr("استفسارات أسبوعية متأخرة ليلاً أو الإجازات: ${missedWeekly.toInt()}", "Weekly delayed/after-hours inquiries: ${missedWeekly.toInt()}"), fontSize = 12.sp)
                                         Slider(value = missedWeekly, onValueChange = { missedWeekly = it }, valueRange = 2f..60f)
-                                        OutlinedTextField(value = avgOrderVal, onValueChange = { avgOrderVal = it }, label = { Text(tr("متوسط قيمة الطلب أو التعاقد", "Average Order Value")) }, modifier = Modifier.fillMaxWidth())
+                                        OutlinedTextField(value = avgOrderVal, onValueChange = { avgOrderVal = it }, label = { Text(tr(Str.AVERAGE_ORDER_VALUE)) }, modifier = Modifier.fillMaxWidth())
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.card, RoundedCornerShape(10.dp)).padding(12.dp)) {
-                                            Text(tr("فرص شهرية قابلة للاسترداد بالرد الفوري (تقدير محافظ 25%):", "Monthly recoverable value (conservative 25% rescue):"), fontSize = 11.sp, color = pal.muted)
-                                            Text("$rescuedRev ${if (useUsd) "USD" else "EGP"} / ${tr("شهرياً", "mo")} (~$rescuedDeals ${tr("طلبات", "orders")})", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                            Text(tr(Str.MONTHLY_RECOVERABLE_VALUE_CONSERVATIVE_25), fontSize = 11.sp, color = pal.muted)
+                                            Text("$rescuedRev ${if (useUsd) "USD" else "EGP"} / ${tr(Str.MO)} (~$rescuedDeals ${tr(Str.ORDERS)})", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                         }
                                     }
                                 }
                                 item {
                                     Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.accent, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(tr("اطلب فيديو تشريح مجاني (دقيقتين) خلال 24 ساعة", "Request Free 2-Minute Video Teardown"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                        OutlinedTextField(value = tdName, onValueChange = { tdName = it }, label = { Text(tr("الاسم الكريم", "Your Name")) }, modifier = Modifier.fillMaxWidth())
-                                        OutlinedTextField(value = tdCompany, onValueChange = { tdCompany = it }, label = { Text(tr("اسم الشركة أو المصنع", "Company / Factory")) }, modifier = Modifier.fillMaxWidth())
-                                        OutlinedTextField(value = tdUrl, onValueChange = { tdUrl = it }, label = { Text(tr("رابط الحساب أو الموقع", "Account or Website URL")) }, modifier = Modifier.fillMaxWidth())
-                                        OutlinedTextField(value = tdContact, onValueChange = { tdContact = it }, label = { Text(tr("رقم الواتساب لاستلام الفيديو", "WhatsApp or Email")) }, modifier = Modifier.fillMaxWidth())
+                                        Text(tr(Str.REQUEST_FREE_2_MINUTE_VIDEO_TEARDOWN), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        OutlinedTextField(value = tdName, onValueChange = { tdName = it }, label = { Text(tr(Str.YOUR_NAME)) }, modifier = Modifier.fillMaxWidth())
+                                        OutlinedTextField(value = tdCompany, onValueChange = { tdCompany = it }, label = { Text(tr(Str.COMPANY_FACTORY)) }, modifier = Modifier.fillMaxWidth())
+                                        OutlinedTextField(value = tdUrl, onValueChange = { tdUrl = it }, label = { Text(tr(Str.ACCOUNT_OR_WEBSITE_URL)) }, modifier = Modifier.fillMaxWidth())
+                                        OutlinedTextField(value = tdContact, onValueChange = { tdContact = it }, label = { Text(tr(Str.WHATSAPP_OR_EMAIL)) }, modifier = Modifier.fillMaxWidth())
                                         Button(
                                             onClick = {
                                                 if (tdName.isBlank() || tdUrl.isBlank() || tdContact.isBlank()) return@Button
@@ -1642,11 +1642,11 @@ fun ArtelligenceApp(
                                                     }
                                                     notifyLead("teardown_request", payload)
                                                     tdName = ""; tdCompany = ""; tdUrl = ""; tdContact = ""
-                                                    tdFeedback = tr("تم استلام طلبك بنجاح! سأسجل لك فيديو التشريح خلال 24 ساعة.", "Teardown request received! Sending your 2-min audit within 24h.")
+                                                    tdFeedback = tr(Str.TEARDOWN_REQUEST_RECEIVED_SENDING_YOUR_2_M)
                                                 }
                                             },
                                             modifier = Modifier.fillMaxWidth().height(48.dp)
-                                        ) { Text(tr("إرسال طلب التشريح المجاني", "Send Free Teardown Request")) }
+                                        ) { Text(tr(Str.SEND_FREE_TEARDOWN_REQUEST)) }
                                         if (tdFeedback.isNotBlank()) Text(tdFeedback, color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
@@ -1674,7 +1674,7 @@ fun ArtelligenceApp(
                                     }
                                 } else {
                                     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        listOf("client" to tr("هويات وأنظمة العملاء", "Client Brand Systems"), "personal" to tr("استكشافات الفن والذكاء الاصطناعي", "Personal & AI Plates"), "educational" to tr("السلاسل النفسية والتوعوية", "Visual Psychology")).forEach { (cat, header) ->
+                                        listOf("client" to tr(Str.CLIENT_BRAND_SYSTEMS), "personal" to tr(Str.PERSONAL_AI_PLATES), "educational" to tr(Str.VISUAL_PSYCHOLOGY)).forEach { (cat, header) ->
                                             val catCols = collections.filter { it.category == cat }
                                             if (catCols.isNotEmpty()) {
                                                 item { Text(header, fontWeight = FontWeight.Bold, color = pal.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
@@ -1697,9 +1697,9 @@ fun ArtelligenceApp(
                             // TAB 3: Inside My Mind + AI Maturity Pyramid + Academy & Systems
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = mindSubTab == 0, onClick = { mindSubTab = 0 }, label = { Text(tr("داخل عقلي", "Mind Notes")) })
-                                    FilterChip(selected = mindSubTab == 1, onClick = { mindSubTab = 1 }, label = { Text(tr("هرم الذكاء الاصطناعي", "AI Pyramid")) })
-                                    FilterChip(selected = mindSubTab == 2, onClick = { mindSubTab = 2 }, label = { Text(tr("الأكاديمية والأنظمة", "Academy & Apps")) })
+                                    FilterChip(selected = mindSubTab == 0, onClick = { mindSubTab = 0 }, label = { Text(tr(Str.MIND_NOTES)) })
+                                    FilterChip(selected = mindSubTab == 1, onClick = { mindSubTab = 1 }, label = { Text(tr(Str.AI_PYRAMID)) })
+                                    FilterChip(selected = mindSubTab == 2, onClick = { mindSubTab = 2 }, label = { Text(tr(Str.ACADEMY_APPS)) })
                                 }
                                 when (mindSubTab) {
                                     0 -> {
@@ -1712,18 +1712,18 @@ fun ArtelligenceApp(
                                     1 -> {
                                         val totalScore = pyrScores.sum().toInt()
                                         val tierLabel = when {
-                                            totalScore >= 22 -> tr("المستوى 5 · مهندس المنظومات السيادية", "Tier 5 · Sovereign Systems Architect")
-                                            totalScore >= 17 -> tr("المستوى 4 · مفوِّض الوكلاء والأتمتة", "Tier 4 · Agent Orchestrator")
-                                            totalScore >= 12 -> tr("المستوى 3 · باني هندسة السياق", "Tier 3 · Context Engineer")
-                                            totalScore >= 8 -> tr("المستوى 2 · منظم الأوامر و SOPs", "Tier 2 · SOP Builder")
-                                            else -> tr("المستوى 1 · مستهلك الأدوات", "Tier 1 · Tool Consumer")
+                                            totalScore >= 22 -> tr(Str.TIER_5_SOVEREIGN_SYSTEMS_ARCHITECT)
+                                            totalScore >= 17 -> tr(Str.TIER_4_AGENT_ORCHESTRATOR)
+                                            totalScore >= 12 -> tr(Str.TIER_3_CONTEXT_ENGINEER)
+                                            totalScore >= 8 -> tr(Str.TIER_2_SOP_BUILDER)
+                                            else -> tr(Str.TIER_1_TOOL_CONSUMER)
                                         }
                                         val pyrQs = listOf(
-                                            tr("1. الانطلاق من ملف سياق وهوية موثق", "1. Documented context & DNA library"),
-                                            tr("2. تفويض مهام متكاملة للوكلاء", "2. Multi-step agent delegation"),
-                                            tr("3. بوابة فحص جودة ضد تأليف الأرقام", "3. Strict source & tone QA gate"),
-                                            tr("4. ربط القنوات وقواعد البيانات آلياً", "4. Live DB & channel automation"),
-                                            tr("5. قياس الأثر بوقت موفر واستفسارات مخدومة", "5. Measuring real saved hours & leads")
+                                            tr(Str.K_1_DOCUMENTED_CONTEXT_DNA_LIBRARY),
+                                            tr(Str.K_2_MULTI_STEP_AGENT_DELEGATION),
+                                            tr(Str.K_3_STRICT_SOURCE_TONE_QA_GATE),
+                                            tr(Str.K_4_LIVE_DB_CHANNEL_AUTOMATION),
+                                            tr(Str.K_5_MEASURING_REAL_SAVED_HOURS_LEADS)
                                         )
                                         Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                             Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.accent, RoundedCornerShape(14.dp)).padding(14.dp)) {
@@ -1745,7 +1745,7 @@ fun ArtelligenceApp(
                                                     Text(if (isAr) prod.titleAr else prod.titleEn, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                                     Text(if (isAr) prod.descAr else prod.descEn, color = pal.muted, fontSize = 12.sp)
                                                     if (prod.liveUrl.startsWith("http")) {
-                                                        OutlinedButton(onClick = { openUrl(prod.liveUrl) }) { Text(tr("فتح البوابة التفاعلية ↗", "Open Live Portal ↗"), fontSize = 12.sp) }
+                                                        OutlinedButton(onClick = { openUrl(prod.liveUrl) }) { Text(tr(Str.OPEN_LIVE_PORTAL), fontSize = 12.sp) }
                                                     }
                                                 }
                                             }
@@ -1758,49 +1758,49 @@ fun ArtelligenceApp(
                             // TAB 4: Interactive Lab (Human or AI + SME Readiness + Direct Connect)
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = labSubTab == 0, onClick = { labSubTab = 0 }, label = { Text(tr("إنسان أم آلة؟", "Human or AI?")) })
-                                    FilterChip(selected = labSubTab == 1, onClick = { labSubTab = 1 }, label = { Text(tr("فحص الجاهزية", "Readiness")) })
-                                    FilterChip(selected = labSubTab == 2, onClick = { labSubTab = 2 }, label = { Text(tr("تواصل مباشر", "Connect")) })
+                                    FilterChip(selected = labSubTab == 0, onClick = { labSubTab = 0 }, label = { Text(tr(Str.HUMAN_OR_AI)) })
+                                    FilterChip(selected = labSubTab == 1, onClick = { labSubTab = 1 }, label = { Text(tr(Str.READINESS)) })
+                                    FilterChip(selected = labSubTab == 2, onClick = { labSubTab = 2 }, label = { Text(tr(Str.CONNECT)) })
                                 }
                                 when (labSubTab) {
                                     0 -> {
                                         if (gameRounds.isEmpty()) {
-                                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr("جاري التحميل...", "Loading...")) }
+                                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr(Str.LOADING)) }
                                         } else if (gameIdx >= gameRounds.size) {
                                             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text(tr("النتيجة النهائية", "Final Score"), color = pal.muted)
+                                                Text(tr(Str.FINAL_SCORE), color = pal.muted)
                                                 Text("$gameScore / ${gameRounds.size}", fontSize = 44.sp, fontWeight = FontWeight.Bold)
                                                 Spacer(Modifier.height(16.dp))
-                                                Button(onClick = { startChallenge(works) }) { Text(tr("العب جولة جديدة", "Play Again")) }
+                                                Button(onClick = { startChallenge(works) }) { Text(tr(Str.PLAY_AGAIN)) }
                                             }
                                         } else {
                                             val w = gameRounds[gameIdx]
                                             Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                    Text("${tr("جولة", "Round")} ${gameIdx + 1}/${gameRounds.size}", color = pal.muted)
-                                                    Text("${tr("النتيجة:", "Score:")} $gameScore", fontWeight = FontWeight.Bold)
+                                                    Text("${tr(Str.ROUND)} ${gameIdx + 1}/${gameRounds.size}", color = pal.muted)
+                                                    Text("${tr(Str.SCORE)} $gameScore", fontWeight = FontWeight.Bold)
                                                 }
                                                 AsyncImage(model = w.fullUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF050507)))
                                                 if (gameAnswered == null) {
                                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                        Button(onClick = { val ok = w.origin == "camera"; if (ok) gameScore++; gameAnswered = ok }, modifier = Modifier.weight(1f)) { Text(tr("📷 كاميرا", "📷 Camera")) }
-                                                        Button(onClick = { val ok = w.origin == "ai"; if (ok) gameScore++; gameAnswered = ok }, modifier = Modifier.weight(1f)) { Text(tr("✨ ذكاء اصطناعي", "✨ AI")) }
+                                                        Button(onClick = { val ok = w.origin == "camera"; if (ok) gameScore++; gameAnswered = ok }, modifier = Modifier.weight(1f)) { Text(tr(Str.CAMERA)) }
+                                                        Button(onClick = { val ok = w.origin == "ai"; if (ok) gameScore++; gameAnswered = ok }, modifier = Modifier.weight(1f)) { Text(tr(Str.AI_3)) }
                                                     }
                                                 } else {
-                                                    Text(if (gameAnswered == true) tr("إجابة صحيحة ✓", "Correct ✓") else tr("إجابة خاطئة ✕", "Wrong ✕"), color = if (gameAnswered == true) GreenOk else DangerRed, fontWeight = FontWeight.Bold)
-                                                    Button(onClick = { gameIdx++; gameAnswered = null }, modifier = Modifier.fillMaxWidth()) { Text(tr("التالي", "Next")) }
+                                                    Text(if (gameAnswered == true) tr(Str.CORRECT) else tr(Str.WRONG), color = if (gameAnswered == true) GreenOk else DangerRed, fontWeight = FontWeight.Bold)
+                                                    Button(onClick = { gameIdx++; gameAnswered = null }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.NEXT)) }
                                                 }
                                             }
                                         }
                                     }
                                     1 -> {
                                         val rdyQuestions = listOf(
-                                            tr("الرد على رسائل المساء والإجازات في أقل من دقيقة", "After-hours inquiries answered in under 60s"),
-                                            tr("وضوح الكتالوج والمواصفات في أول 10 ثوانٍ", "Catalog & specs clear within 10 seconds"),
-                                            tr("متابعة منظمة تلقائية في اليوم 3 واليوم 7", "Structured Day-3 and Day-7 follow-ups"),
-                                            tr("تحويل العميل الجاد لفريق المبيعات بعد تأهيله", "Sales team receives pre-qualified leads"),
-                                            tr("نظام محتوى مربوط بالمبيعات لا النشر العشوائي", "Content system tied to conversion"),
-                                            tr("تتبع دقيق للعقود الموقعة فقط بدون تقديرات", "Exact signed-contract tracking")
+                                            tr(Str.AFTER_HOURS_INQUIRIES_ANSWERED_IN_UNDER_60),
+                                            tr(Str.CATALOG_SPECS_CLEAR_WITHIN_10_SECONDS),
+                                            tr(Str.STRUCTURED_DAY_3_AND_DAY_7_FOLLOW_UPS),
+                                            tr(Str.SALES_TEAM_RECEIVES_PRE_QUALIFIED_LEADS),
+                                            tr(Str.CONTENT_SYSTEM_TIED_TO_CONVERSION),
+                                            tr(Str.EXACT_SIGNED_CONTRACT_TRACKING)
                                         )
                                         val yesCnt = readinessChecks.count { it }
                                         Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1816,36 +1816,36 @@ fun ArtelligenceApp(
                                                 }
                                             }
                                             Button(onClick = { publicTab = 1 }, modifier = Modifier.fillMaxWidth()) {
-                                                Text(tr("اطلب فيديو التشريح المجاني الآن", "Request Free 2-Min Teardown"))
+                                                Text(tr(Str.REQUEST_FREE_2_MIN_TEARDOWN))
                                             }
                                         }
                                     }
                                     2 -> {
                                         Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            Text(tr("قنوات التواصل الرسمية الموحدة", "Unified Direct Channels"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                            Text(tr(Str.UNIFIED_DIRECT_CHANNELS), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                             Button(onClick = { openUrl("https://wa.me/201501656010") }, modifier = Modifier.fillMaxWidth()) {
-                                                Text(tr("💬 واتساب · مكالمة 15 دقيقة (+20 150 165 6010)", "💬 WhatsApp · 15m Call (+20 150 165 6010)"))
+                                                Text(tr(Str.WHATSAPP_15M_CALL_20_150_165_6010))
                                             }
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 OutlinedButton(onClick = { openUrl("mailto:ahmedissam.work@gmail.com") }, modifier = Modifier.weight(1f)) { Text("Email ↗", fontSize = 12.sp) }
                                                 OutlinedButton(onClick = { openUrl("https://www.linkedin.com/in/ahmdesam96") }, modifier = Modifier.weight(1f)) { Text("LinkedIn ↗", fontSize = 12.sp) }
                                             }
                                             Button(onClick = { openUrl("https://wa.me/201008547934") }, modifier = Modifier.fillMaxWidth()) {
-                                                Text(tr("💬 واتساب Artelligence (01008547934)", "💬 Artelligence WhatsApp (01008547934)"))
+                                                Text(tr(Str.ARTELLIGENCE_WHATSAPP_01008547934))
                                             }
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-portal/") }, modifier = Modifier.weight(1f)) { Text(tr("بوابة Artelligence ↗", "Portal ↗"), fontSize = 11.sp) }
-                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/brief.html") }, modifier = Modifier.weight(1f)) { Text(tr("نموذج البريف ↗", "Brief Form ↗"), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-portal/") }, modifier = Modifier.weight(1f)) { Text(tr(Str.PORTAL), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/brief.html") }, modifier = Modifier.weight(1f)) { Text(tr(Str.BRIEF_FORM), fontSize = 11.sp) }
                                             }
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-academy/literacy/") }, modifier = Modifier.weight(1f)) { Text(tr("تطبيق محو الأمية ↗", "AI Literacy ↗"), fontSize = 11.sp) }
-                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-academy/lexicon.html") }, modifier = Modifier.weight(1f)) { Text(tr("هرم اللغة ↗", "AI Lexicon ↗"), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-academy/literacy/") }, modifier = Modifier.weight(1f)) { Text(tr(Str.AI_LITERACY), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-academy/lexicon.html") }, modifier = Modifier.weight(1f)) { Text(tr(Str.AI_LEXICON), fontSize = 11.sp) }
                                             }
                                             HorizontalDivider(color = pal.border)
-                                            Text(tr("رسالة فورية لمركز القيادة:", "Instant Message to Command Studio:"), fontWeight = FontWeight.Bold)
-                                            OutlinedTextField(value = inqName, onValueChange = { inqName = it }, label = { Text(tr("الاسم الكريم", "Your Name")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = inqContact, onValueChange = { inqContact = it }, label = { Text(tr("رقم الواتساب أو البريد", "WhatsApp or Email")) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = inqMsg, onValueChange = { inqMsg = it }, label = { Text(tr("تفاصيل رسالتك", "Message")) }, modifier = Modifier.fillMaxWidth())
+                                            Text(tr(Str.INSTANT_MESSAGE_TO_COMMAND_STUDIO), fontWeight = FontWeight.Bold)
+                                            OutlinedTextField(value = inqName, onValueChange = { inqName = it }, label = { Text(tr(Str.YOUR_NAME)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = inqContact, onValueChange = { inqContact = it }, label = { Text(tr(Str.WHATSAPP_OR_EMAIL_2)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = inqMsg, onValueChange = { inqMsg = it }, label = { Text(tr(Str.MESSAGE)) }, modifier = Modifier.fillMaxWidth())
                                             Button(
                                                 onClick = {
                                                     if (inqName.isBlank() || inqContact.isBlank() || inqMsg.isBlank()) return@Button
@@ -1857,11 +1857,11 @@ fun ArtelligenceApp(
                                                         }
                                                         notifyLead("direct_inquiry", payload)
                                                         inqName = ""; inqContact = ""; inqMsg = ""
-                                                        inqStatus = tr("تم استلام رسالتك بنجاح!", "Brief received successfully!")
+                                                        inqStatus = tr(Str.BRIEF_RECEIVED_SUCCESSFULLY)
                                                     }
                                                 },
                                                 modifier = Modifier.fillMaxWidth()
-                                            ) { Text(tr("إرسال الرسالة", "Send Direct Message")) }
+                                            ) { Text(tr(Str.SEND_DIRECT_MESSAGE)) }
                                             if (inqStatus.isNotBlank()) Text(inqStatus, color = GreenOk, fontSize = 13.sp)
                                         }
                                     }
