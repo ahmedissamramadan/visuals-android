@@ -70,7 +70,7 @@ internal const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ
 private const val HEADSHOT_URL = "https://owlglaqltdniywcprzab.supabase.co/storage/v1/object/public/visuals/brand/ahmed-headshot-480.webp"
 
 internal val DangerRed = Color(0xFFEF4444)
-private val GreenOk = Color(0xFF10B981)
+internal val GreenOk = Color(0xFF10B981)
 
 
 class MainActivity : ComponentActivity() {
