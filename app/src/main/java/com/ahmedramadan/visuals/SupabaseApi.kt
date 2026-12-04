@@ -57,3 +57,27 @@ internal suspend fun postAuditLog(
         } catch (_: Exception) {}
     }
 }
+
+private val JSON_MEDIA = "application/json".toMediaType()
+
+// The write calls the admin screens make: same headers, same bodies, one place.
+internal suspend fun restPost(path: String, token: String?, body: String) = restWrite("POST", path, token, body)
+
+internal suspend fun restPatch(path: String, token: String?, body: String) = restWrite("PATCH", path, token, body)
+
+internal suspend fun restDelete(path: String, token: String?) = restWrite("DELETE", path, token, null)
+
+internal suspend fun restWrite(method: String, path: String, token: String?, body: String?) {
+    withContext(Dispatchers.IO) {
+        val builder = Request.Builder()
+            .url("$SUPABASE_URL/rest/v1/$path")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer ${token ?: SUPABASE_ANON_KEY}")
+        when (method) {
+            "POST" -> builder.post((body ?: "").toRequestBody(JSON_MEDIA))
+            "PATCH" -> builder.patch((body ?: "").toRequestBody(JSON_MEDIA))
+            "DELETE" -> builder.delete()
+        }
+        supabaseHttp.newCall(builder.build()).execute().close()
+    }
+}

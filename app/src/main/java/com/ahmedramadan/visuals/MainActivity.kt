@@ -650,8 +650,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                         val token = accessToken ?: return@TextButton
                         scope.launch {
                             withContext(Dispatchers.IO) {
-                                val req = Request.Builder().url("$SUPABASE_URL/rest/v1/collections?id=eq.${delCol.id}").delete().addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                client.newCall(req).execute().close()
+                                restDelete("collections?id=eq.${delCol.id}", token)
                                 logAdminAction(token, "delete_collection", "collection", delCol.slug)
                                 loadAllData(token)
                             }
@@ -896,8 +895,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                             put("origin", editOrigin); put("collection_id", editColId)
                                             put("is_published", editPub); put("is_featured", editFeat)
                                         }
-                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/works?id=eq.${currentEdit.id}").patch(body.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                        client.newCall(req).execute().close()
+                                        restPatch("works?id=eq.${currentEdit.id}", token, body.toString())
                                         logAdminAction(token, "update_work", "work", currentEdit.slug)
                                         loadAllData(token)
                                     }
@@ -911,8 +909,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                 val token = accessToken ?: return@OutlinedButton
                                 scope.launch {
                                     withContext(Dispatchers.IO) {
-                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/works?id=eq.${currentEdit.id}").delete().addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                        client.newCall(req).execute().close()
+                                        restDelete("works?id=eq.${currentEdit.id}", token)
                                         logAdminAction(token, "delete_work", "work", currentEdit.slug)
                                         loadAllData(token)
                                     }
@@ -956,8 +953,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                         scope.launch {
                                             withContext(Dispatchers.IO) {
                                                 val body = JSONObject().put("is_published", nextPub).toString()
-                                                val req = Request.Builder().url("$SUPABASE_URL/rest/v1/collections?id=eq.${currentCol.id}").patch(body.toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                client.newCall(req).execute().close()
+                                                restPatch("collections?id=eq.${currentCol.id}", token, body)
                                                 logAdminAction(token, if (nextPub) "publish_collection" else "hide_collection", "collection", currentCol.slug)
                                                 loadAllData(token)
                                             }
@@ -1087,8 +1083,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                         val nextSt = tdStatuses[(tdStatuses.indexOf(td.status) + 1) % tdStatuses.size]
                                                         scope.launch {
                                                             withContext(Dispatchers.IO) {
-                                                                val req = Request.Builder().url("$SUPABASE_URL/rest/v1/teardown_requests?id=eq.${td.id}").patch(JSONObject().put("status", nextSt).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                                client.newCall(req).execute().close()
+                                                                restPatch("teardown_requests?id=eq.${td.id}", token, JSONObject().put("status", nextSt).toString())
                                                                 logAdminAction(token, "update_teardown_status", "teardown_request", td.id)
                                                                 loadAllData(token)
                                                             }
@@ -1112,8 +1107,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 scope.launch {
                                                     withContext(Dispatchers.IO) {
                                                         val body = JSONObject().put("company_name", newCrmComp.trim()).put("decision_maker", newCrmPerson.trim()).put("proposed_egp", newCrmEgp.toDoubleOrNull() ?: 40000.0).put("stage", "queued")
-                                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/crm_deals").post(body.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                        client.newCall(req).execute().close()
+                                                        restPost("crm_deals", token, body.toString())
                                                         logAdminAction(token, "create_crm_deal", "crm_deal", newCrmComp.trim())
                                                         loadAllData(token)
                                                     }
@@ -1135,8 +1129,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     scope.launch {
                                                         withContext(Dispatchers.IO) {
                                                             val body = JSONObject().put("is_signed", nextSign).put("stage", if (nextSign) "signed" else "proposal_sent").put("signed_amount_egp", if (nextSign) d.proposedEgp else 0.0)
-                                                            val req = Request.Builder().url("$SUPABASE_URL/rest/v1/crm_deals?id=eq.${d.id}").patch(body.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                            client.newCall(req).execute().close()
+                                                            restPatch("crm_deals?id=eq.${d.id}", token, body.toString())
                                                             logAdminAction(token, if (nextSign) "mark_signed" else "unmark_signed", "crm_deal", d.companyName)
                                                             loadAllData(token)
                                                         }
@@ -1149,8 +1142,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     val nextStage = stages[(stages.indexOf(d.stage) + 1) % stages.size]
                                                     scope.launch {
                                                         withContext(Dispatchers.IO) {
-                                                            val req = Request.Builder().url("$SUPABASE_URL/rest/v1/crm_deals?id=eq.${d.id}").patch(JSONObject().put("stage", nextStage).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                            client.newCall(req).execute().close()
+                                                            restPatch("crm_deals?id=eq.${d.id}", token, JSONObject().put("stage", nextStage).toString())
                                                             loadAllData(token)
                                                         }
                                                     }
@@ -1183,8 +1175,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     val nextAnon = !cs.isAnonymized
                                                     scope.launch {
                                                         withContext(Dispatchers.IO) {
-                                                            val req = Request.Builder().url("$SUPABASE_URL/rest/v1/case_studies?id=eq.${cs.id}").patch(JSONObject().put("is_anonymized", nextAnon).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                            client.newCall(req).execute().close()
+                                                            restPatch("case_studies?id=eq.${cs.id}", token, JSONObject().put("is_anonymized", nextAnon).toString())
                                                             logAdminAction(token, if (nextAnon) "anonymize_case_study" else "reveal_case_study", "case_study", cs.slug)
                                                             loadAllData(token)
                                                         }
@@ -1195,8 +1186,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     val nextPub = !cs.isPublished
                                                     scope.launch {
                                                         withContext(Dispatchers.IO) {
-                                                            val req = Request.Builder().url("$SUPABASE_URL/rest/v1/case_studies?id=eq.${cs.id}").patch(JSONObject().put("is_published", nextPub).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                            client.newCall(req).execute().close()
+                                                            restPatch("case_studies?id=eq.${cs.id}", token, JSONObject().put("is_published", nextPub).toString())
                                                             logAdminAction(token, if (nextPub) "publish_case_study" else "hide_case_study", "case_study", cs.slug)
                                                             loadAllData(token)
                                                         }
@@ -1220,8 +1210,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     withContext(Dispatchers.IO) {
                                                         val slug = newColSlug.trim()
                                                         val body = JSONObject().put("slug", slug).put("title_ar", newColAr.trim()).put("title_en", newColEn.trim()).put("year", 2026).put("sort_order", collections.size + 1).put("is_published", true)
-                                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/collections").post(body.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                        client.newCall(req).execute().close()
+                                                        restPost("collections", token, body.toString())
                                                         logAdminAction(token, "create_collection", "collection", slug)
                                                         loadAllData(token)
                                                     }
@@ -1242,8 +1231,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     val nextPub = !c.isPublished
                                                     scope.launch {
                                                         withContext(Dispatchers.IO) {
-                                                            val req = Request.Builder().url("$SUPABASE_URL/rest/v1/collections?id=eq.${c.id}").patch(JSONObject().put("is_published", nextPub).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                            client.newCall(req).execute().close()
+                                                            restPatch("collections?id=eq.${c.id}", token, JSONObject().put("is_published", nextPub).toString())
                                                             logAdminAction(token, if (nextPub) "publish_collection" else "hide_collection", "collection", c.slug)
                                                             loadAllData(token)
                                                         }
@@ -1311,8 +1299,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 scope.launch {
                                                     withContext(Dispatchers.IO) {
                                                         val body = JSONObject().put("title_ar", newCpTitle.trim()).put("hook_ar", newCpHook.trim()).put("source_proof", newCpProof.trim()).put("current_gate", 1).put("status", "draft")
-                                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/content_pipeline").post(body.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                        client.newCall(req).execute().close()
+                                                        restPost("content_pipeline", token, body.toString())
                                                         logAdminAction(token, "create_content_item", "content_pipeline", newCpTitle.trim())
                                                         loadAllData(token)
                                                     }
@@ -1331,8 +1318,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     val nextGate = (cp.currentGate + 1).coerceAtMost(4)
                                                     scope.launch {
                                                         withContext(Dispatchers.IO) {
-                                                            val req = Request.Builder().url("$SUPABASE_URL/rest/v1/content_pipeline?id=eq.${cp.id}").patch(JSONObject().put("current_gate", nextGate).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                            client.newCall(req).execute().close()
+                                                            restPatch("content_pipeline?id=eq.${cp.id}", token, JSONObject().put("current_gate", nextGate).toString())
                                                             loadAllData(token)
                                                         }
                                                     }
@@ -1342,8 +1328,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     val nextSt = if (cp.status == "approved") "draft" else "approved"
                                                     scope.launch {
                                                         withContext(Dispatchers.IO) {
-                                                            val req = Request.Builder().url("$SUPABASE_URL/rest/v1/content_pipeline?id=eq.${cp.id}").patch(JSONObject().put("status", nextSt).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                            client.newCall(req).execute().close()
+                                                            restPatch("content_pipeline?id=eq.${cp.id}", token, JSONObject().put("status", nextSt).toString())
                                                             logAdminAction(token, "approve_content", "content_pipeline", cp.id)
                                                             loadAllData(token)
                                                         }
@@ -1376,8 +1361,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                             .put("body_ar", newNoteBodyAr.replace("\u2014", "-").trim())
                                                             .put("body_en", newNoteBodyEn.replace("\u2014", "-").trim())
                                                             .put("sort_order", 1)
-                                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/mind_notes").post(body.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                        client.newCall(req).execute().close()
+                                                        restPost("mind_notes", token, body.toString())
                                                         logAdminAction(token, "publish_mind_note", "mind_note", slug)
                                                         loadAllData(token)
                                                     }
@@ -1413,8 +1397,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 val token = accessToken ?: return@TextButton
                                                 scope.launch {
                                                     withContext(Dispatchers.IO) {
-                                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/artelligence_client_briefs?id=eq.${br.id}").patch(JSONObject().put("status", nextBriefStatus).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                        client.newCall(req).execute().close()
+                                                        restPatch("artelligence_client_briefs?id=eq.${br.id}", token, JSONObject().put("status", nextBriefStatus).toString())
                                                         loadAllData(token)
                                                     }
                                                 }
@@ -1432,8 +1415,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 val token = accessToken ?: return@TextButton
                                                 scope.launch {
                                                     withContext(Dispatchers.IO) {
-                                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/inquiries?id=eq.${inq.id}").patch(JSONObject().put("is_resolved", !inq.isResolved).toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).addHeader("Authorization", "Bearer $token").build()
-                                                        client.newCall(req).execute().close()
+                                                        restPatch("inquiries?id=eq.${inq.id}", token, JSONObject().put("is_resolved", !inq.isResolved).toString())
                                                         loadAllData(token)
                                                     }
                                                 }
