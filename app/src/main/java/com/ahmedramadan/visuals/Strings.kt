@@ -231,7 +231,7 @@ internal enum class Str(val ar: String, val en: String, val latinOk: Boolean = f
     UPLOADED_WORKS("تم رفع %s عمل بنجاح!", "Uploaded %s work(s)!"),
     LATEST_RELEASE("أحدث إصدار متاح: %s", "Latest release: %s"),
     CHECK_FAILED("تعذر فحص التحديثات (%s)", "Check failed (%s)"),
-    UPDATE_AVAILABLE_TAP("تحديث جديد متاح (v%s) - اضغط للتثبيت المباشر", "Update v%s available - Tap to install"),
+    UPDATE_AVAILABLE_TAP("تحديث جديد متاح (%s) - اضغط للتثبيت المباشر", "Update v%s available - Tap to install"),
     FULL_ARCHIVE("عرض الأرشيف الكامل (%s)", "Full Archive (%s)"),
     MINI_CRM_AND_TEARDOWNS("الـ Mini-CRM وماكينة التشريح (%s)", "Mini-CRM & Teardowns (%s)", latinOk = true),
     INBOUND_TEARDOWN_REQUESTS("طلبات فيديو التشريح الواردة (%s)", "Inbound 2-Min Teardown Requests (%s)"),
