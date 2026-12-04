@@ -8,8 +8,10 @@ import org.junit.Test
 
 class StringsTest {
 
-    private fun hasArabic(value: String) = value.any { it.code in 0x0600..0x06FF }
-    private fun hasLatin(value: String) = value.any { it in 'a'..'z' || it in 'A'..'Z' }
+    // %s is a placeholder, not a word: drop it before checking which letters a label uses.
+    private fun wordsOnly(value: String) = value.replace(Regex("%[sd]"), "")
+    private fun hasArabic(value: String) = wordsOnly(value).any { it.code in 0x0600..0x06FF }
+    private fun hasLatin(value: String) = wordsOnly(value).any { it in 'a'..'z' || it in 'A'..'Z' }
     private fun placeholders(value: String) = Regex("%[sd]").findAll(value).count()
 
     @Test
