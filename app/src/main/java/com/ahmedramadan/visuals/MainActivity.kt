@@ -1239,20 +1239,23 @@ fun ArtelligenceApp(
                             }
                             3 -> {
                                 // TAB 3: 4-Gate Content Studio
-                                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    item {
-                                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr(Str.K_4_GATE_CONTENT_MISSION_STUDIO), fontWeight = FontWeight.Bold)
-                                            OutlinedTextField(value = newCpTitle, onValueChange = { newCpTitle = it }, label = { Text(tr(Str.CAROUSEL_STORY_TITLE)) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newCpHook, onValueChange = { newCpHook = it }, label = { Text(tr(Str.SLIDE_1_HOOK)) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newCpProof, onValueChange = { newCpProof = it }, label = { Text(tr(Str.VERIFIED_EVIDENCE_SOURCE)) }, modifier = Modifier.fillMaxWidth())
-                                            if (cpStatusMsg.isNotBlank()) Text(cpStatusMsg, color = DangerRed, fontSize = 12.sp)
-                                            Button(onClick = {
-                                                val token = accessToken ?: return@Button
-                                                if (newCpTitle.contains("\u2014") || newCpHook.contains("\u2014")) {
-                                                    cpStatusMsg = tr(Str.REJECTED_CONTAINS_FORBIDDEN_EM_DASH)
-                                                    return@Button
-                                                }
+                                ContentStudioTab(
+                                    pal = pal,
+                                    language = language,
+                                    items = contentItems,
+                                    draftTitle = newCpTitle,
+                                    draftHook = newCpHook,
+                                    draftProof = newCpProof,
+                                    statusMessage = cpStatusMsg,
+                                    onDraftTitle = { newCpTitle = it },
+                                    onDraftHook = { newCpHook = it },
+                                    onDraftProof = { newCpProof = it },
+                                    onCreateDraft = {
+                                        val token = accessToken
+                                        if (token != null) {
+                                            if (newCpTitle.contains("\u2014") || newCpHook.contains("\u2014")) {
+                                                cpStatusMsg = tr(Str.REJECTED_CONTAINS_FORBIDDEN_EM_DASH)
+                                            } else {
                                                 cpStatusMsg = ""
                                                 scope.launch {
                                                     withContext(Dispatchers.IO) {
@@ -1263,39 +1266,35 @@ fun ArtelligenceApp(
                                                     }
                                                     newCpTitle = ""; newCpHook = ""; newCpProof = ""
                                                 }
-                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.VALIDATE_DNA_SAVE_GATE_1)) }
+                                            }
                                         }
-                                    }
-                                    items(contentItems) { cp ->
-                                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Text("Gate ${cp.currentGate}/4 · ${cp.titleAr} [${cp.status}]", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                            Text("${cp.hookAr} · (${cp.sourceProof})", color = pal.muted, fontSize = 12.sp)
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                OutlinedButton(onClick = {
-                                                    val token = accessToken ?: return@OutlinedButton
-                                                    val nextGate = (cp.currentGate + 1).coerceAtMost(4)
-                                                    scope.launch {
-                                                        withContext(Dispatchers.IO) {
-                                                            restPatch("content_pipeline?id=eq.${cp.id}", token, JSONObject().put("current_gate", nextGate).toString())
-                                                            loadAllData(token)
-                                                        }
-                                                    }
-                                                }) { Text(tr(Str.NEXT_GATE), fontSize = 11.sp) }
-                                                Button(onClick = {
-                                                    val token = accessToken ?: return@Button
-                                                    val nextSt = if (cp.status == "approved") "draft" else "approved"
-                                                    scope.launch {
-                                                        withContext(Dispatchers.IO) {
-                                                            restPatch("content_pipeline?id=eq.${cp.id}", token, JSONObject().put("status", nextSt).toString())
-                                                            logAdminAction(token, "approve_content", "content_pipeline", cp.id)
-                                                            loadAllData(token)
-                                                        }
-                                                    }
-                                                }) { Text(if (cp.status == "approved") tr(Str.APPROVED) else tr(Str.APPROVE), fontSize = 11.sp) }
+                                    },
+                                    onNextGate = { cp ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val nextGate = (cp.currentGate + 1).coerceAtMost(4)
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("content_pipeline?id=eq.${cp.id}", token, JSONObject().put("current_gate", nextGate).toString())
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onToggleStatus = { cp ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val nextSt = if (cp.status == "approved") "draft" else "approved"
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("content_pipeline?id=eq.${cp.id}", token, JSONObject().put("status", nextSt).toString())
+                                                    logAdminAction(token, "approve_content", "content_pipeline", cp.id)
+                                                    loadAllData(token)
+                                                }
                                             }
                                         }
                                     }
-                                }
+                                )
                             }
                             4 -> {
                                 // TAB 4: Mind Publisher, Inquiries Inbox & Audit Trail
