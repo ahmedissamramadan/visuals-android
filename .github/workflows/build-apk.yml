@@ -25,6 +25,8 @@ jobs:
           gradle-version: '8.14.8'
       - name: Decode Release Keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > app/release.p12
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --no-daemon
       - name: Build Signed Release APK
         env:
           ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
