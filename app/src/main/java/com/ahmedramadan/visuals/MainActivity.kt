@@ -172,6 +172,7 @@ fun ArtelligenceApp(
         context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
         android.content.pm.PackageManager.PERMISSION_GRANTED
     fun tr(ar: String, en: String) = if (isAr) ar else en
+    fun tr(key: Str, vararg args: Any?) = key.text(if (isAr) AppLanguage.AR else AppLanguage.EN, *args)
 
     // Cloud Data
     var collections by remember { mutableStateOf<List<CollectionItem>>(emptyList()) }
@@ -471,7 +472,7 @@ fun ArtelligenceApp(
                 offlineMode = repo.usedCache
                 loadError = null
             } catch (e: Exception) {
-                loadError = tr("تعذر تحميل البيانات. تأكد من الاتصال وأعد المحاولة.", "Could not load data. Check your connection and retry.")
+                loadError = tr(Str.COULD_NOT_LOAD_DATA_CHECK_YOUR_CONNECTION)
             }
         }
     }
@@ -607,7 +608,7 @@ fun ArtelligenceApp(
         if (delCol != null) {
             AlertDialog(
                 onDismissRequest = { confirmDeleteCol = null },
-                title = { Text(tr("تأكيد حذف المجموعة", "Confirm Delete Collection")) },
+                title = { Text(tr(Str.CONFIRM_DELETE_COLLECTION)) },
                 text = { Text(tr("هل أنت متأكد من حذف \"${delCol.titleAr}\" نهائياً؟ سيتم تسجيل العملية في سجل التدقيق.", "Permanently delete \"${delCol.titleEn}\"?")) },
                 confirmButton = {
                     TextButton(onClick = {
@@ -621,36 +622,36 @@ fun ArtelligenceApp(
                             if (viewingCollection?.id == delCol.id) viewingCollection = null
                             confirmDeleteCol = null
                         }
-                    }) { Text(tr("حذف نهائي", "Delete"), color = DangerRed) }
+                    }) { Text(tr(Str.DELETE), color = DangerRed) }
                 },
-                dismissButton = { TextButton(onClick = { confirmDeleteCol = null }) { Text(tr("إلغاء", "Cancel")) } }
+                dismissButton = { TextButton(onClick = { confirmDeleteCol = null }) { Text(tr(Str.CANCEL)) } }
             )
         }
 
         if (showSettingsDialog) {
             AlertDialog(
                 onDismissRequest = { showSettingsDialog = false },
-                title = { Text(tr("إعدادات التطبيق", "App Settings")) },
+                title = { Text(tr(Str.APP_SETTINGS)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr("وضع العرض للعملاء", "Client Showcase Mode"))
+                            Text(tr(Str.CLIENT_SHOWCASE_MODE))
                             Switch(checked = showcaseMode, onCheckedChange = { showcaseMode = it; prefs.edit().putBoolean("showcaseMode", it).apply(); publicTab = 0 })
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr("إظهار النشرة الصباحية", "Show Morning Brief"))
+                            Text(tr(Str.SHOW_MORNING_BRIEF))
                             Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it; prefs.edit().putBoolean("showMorningBrief", it).apply() })
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
+                            Text(tr(Str.CALM_SPACING_MODE))
                             Switch(checked = calmMode, onCheckedChange = { calmMode = it; prefs.edit().putBoolean("calmMode", it).apply() })
                         }
                         Button(onClick = { briefRefreshTrigger++; scope.launch { loadAllData(accessToken) }; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                            Text(tr("تحديث النشرة والبيانات", "Refresh All Data"))
+                            Text(tr(Str.REFRESH_ALL_DATA))
                         }
                         OutlinedButton(
                             onClick = {
-                                updateStatus = tr("جاري فحص التحديثات...", "Checking for updates...")
+                                updateStatus = tr(Str.CHECKING_FOR_UPDATES)
                                 updateDownloadUrl = ""
                                 scope.launch {
                                     withContext(Dispatchers.IO) {
@@ -670,14 +671,14 @@ fun ArtelligenceApp(
                                                 }
                                             }
                                         } catch (_: Exception) {
-                                            updateStatus = tr("تعذر الاتصال بـ GitHub", "Could not reach GitHub")
+                                            updateStatus = tr(Str.COULD_NOT_REACH_GITHUB)
                                         }
                                     }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(tr("فحص وجود تحديث للتطبيق", "Check for App Updates"))
+                            Text(tr(Str.CHECK_FOR_APP_UPDATES))
                         }
                         if (updateStatus.isNotEmpty()) {
                             Text(updateStatus, fontSize = 12.sp, color = pal.muted)
@@ -688,17 +689,17 @@ fun ArtelligenceApp(
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateDownloadUrl)))
                                 } catch (_: Exception) {}
                             }, modifier = Modifier.fillMaxWidth()) {
-                                Text(tr("تحميل التحديث الآن", "Download Update Now"))
+                                Text(tr(Str.DOWNLOAD_UPDATE_NOW))
                             }
                         }
                         TextButton(onClick = { showAdminScreen = !showAdminScreen; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                            Text(tr("فتح مركز القيادة (Admin)", "Open Command Studio (Admin)"))
+                            Text(tr(Str.OPEN_COMMAND_STUDIO_ADMIN))
                         }
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = { showSettingsDialog = false }) {
-                        Text(tr("إغلاق", "Close"))
+                        Text(tr(Str.SETTINGS_CLOSE))
                     }
                 }
             )
@@ -758,10 +759,10 @@ fun ArtelligenceApp(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = pal.surface),
                     navigationIcon = {
                         when {
-                            editingWork != null -> TextButton(onClick = { editingWork = null }) { Text(tr("رجوع", "Back"), color = pal.text) }
-                            viewingWork != null -> TextButton(onClick = { viewingWork = null }) { Text(tr("رجوع", "Back"), color = pal.text) }
-                            viewingCollection != null -> TextButton(onClick = { viewingCollection = null; showFullPhotoArchive = false }) { Text(tr("رجوع", "Back"), color = pal.text) }
-                            showAdminScreen -> TextButton(onClick = { showAdminScreen = false }) { Text(tr("المنصة", "Exit"), color = pal.text) }
+                            editingWork != null -> TextButton(onClick = { editingWork = null }) { Text(tr(Str.BACK), color = pal.text) }
+                            viewingWork != null -> TextButton(onClick = { viewingWork = null }) { Text(tr(Str.BACK), color = pal.text) }
+                            viewingCollection != null -> TextButton(onClick = { viewingCollection = null; showFullPhotoArchive = false }) { Text(tr(Str.BACK), color = pal.text) }
+                            showAdminScreen -> TextButton(onClick = { showAdminScreen = false }) { Text(tr(Str.EXIT), color = pal.text) }
                         }
                     },
                     title = {
@@ -770,14 +771,14 @@ fun ArtelligenceApp(
                                 Icon(painter = painterResource(R.drawable.ic_artelligence_symbol), contentDescription = null, tint = pal.accent, modifier = Modifier.size(22.dp))
                             }
                             Text(
-                                if (showAdminScreen) tr("مركز القيادة", "Command Studio") else "Artelligence",
+                                if (showAdminScreen) tr(Str.COMMAND_STUDIO) else "Artelligence",
                                 color = pal.text, fontWeight = FontWeight.Bold, fontSize = 17.sp
                             )
                         }
                     },
                     actions = {
                         IconButton(onClick = { showSettingsScreen = true }) {
-                            Icon(painter = painterResource(R.drawable.ic_art_settings), contentDescription = tr("الإعدادات", "Settings"), tint = pal.text, modifier = Modifier.size(22.dp))
+                            Icon(painter = painterResource(R.drawable.ic_art_settings), contentDescription = tr(Str.SETTINGS_TITLE), tint = pal.text, modifier = Modifier.size(22.dp))
                         }
                     }
                 )
@@ -787,17 +788,17 @@ fun ArtelligenceApp(
                     NavigationBar(containerColor = pal.surface) {
                         val tabs = if (showcaseMode) {
                             listOf(
-                                R.drawable.ic_art_home to tr("الرئيسية", "Home"),
-                                R.drawable.ic_art_automation to tr("الحلول", "Solutions"),
-                                R.drawable.ic_art_work to tr("الأدلة", "Proof"),
-                                R.drawable.ic_art_knowledge to tr("عقلي", "Mind"),
-                                R.drawable.ic_art_agents to tr("المختبر", "Lab")
+                                R.drawable.ic_art_home to tr(Str.HOME),
+                                R.drawable.ic_art_automation to tr(Str.SOLUTIONS),
+                                R.drawable.ic_art_work to tr(Str.PROOF),
+                                R.drawable.ic_art_knowledge to tr(Str.MIND),
+                                R.drawable.ic_art_agents to tr(Str.LAB)
                             )
                         } else {
                             listOf(
-                                R.drawable.ic_art_home to tr("اليوم", "Today"),
-                                R.drawable.ic_art_automation to tr("عملي", "My OS"),
-                                R.drawable.ic_art_knowledge to tr("العقل", "Mind")
+                                R.drawable.ic_art_home to tr(Str.TODAY),
+                                R.drawable.ic_art_automation to tr(Str.MY_OS),
+                                R.drawable.ic_art_knowledge to tr(Str.MIND_2)
                             )
                         }
                         tabs.forEachIndexed { idx, (icoRes, lbl) ->
@@ -814,11 +815,11 @@ fun ArtelligenceApp(
                     NavigationBar(containerColor = pal.surface) {
                         val tabs = listOf(
                             R.drawable.ic_art_roi to "CRM",
-                            R.drawable.ic_art_work to tr("أدلة/مجموعات", "Sets"),
-                            R.drawable.ic_art_creative to tr("أعمال/رفع", "Works"),
-                            R.drawable.ic_art_strategy to tr("المحتوى", "Content"),
-                            R.drawable.ic_art_clients to tr("رسائل/سجل", "Inbox"),
-                            R.drawable.ic_art_home to tr("التقدم", "Progress")
+                            R.drawable.ic_art_work to tr(Str.SETS),
+                            R.drawable.ic_art_creative to tr(Str.WORKS_2),
+                            R.drawable.ic_art_strategy to tr(Str.CONTENT),
+                            R.drawable.ic_art_clients to tr(Str.INBOX),
+                            R.drawable.ic_art_home to tr(Str.PROGRESS)
                         )
                         tabs.forEachIndexed { idx, (icoRes, lbl) ->
                             val isSel = adminTab == idx
@@ -842,7 +843,7 @@ fun ArtelligenceApp(
                     ) { Text(tr("تحديث جديد متاح (v$updateVersion) - اضغط للتثبيت المباشر", "Update v$updateVersion available - Tap to install")) }
                 }
                 if (offlineMode) {
-                    Text(tr("بدون اتصال · بتعرض بيانات محفوظة من آخر تحميل", "Offline · showing data cached from the last sync"), color = pal.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    Text(tr(Str.OFFLINE_SHOWING_DATA_CACHED_FROM_THE_LAST), color = pal.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
                 }
                 if (loadError != null) {
                     Row(
@@ -851,7 +852,7 @@ fun ArtelligenceApp(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(loadError!!, color = pal.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { scope.launch { loadAllData(accessToken) } }) { Text(tr("إعادة المحاولة", "Retry"), color = DangerRed) }
+                        TextButton(onClick = { scope.launch { loadAllData(accessToken) } }) { Text(tr(Str.RETRY), color = DangerRed) }
                     }
                 }
                 if (toastMsg.isNotBlank()) {
@@ -872,10 +873,10 @@ fun ArtelligenceApp(
 
                     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         AsyncImage(model = currentEdit.fullUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(12.dp)).background(pal.surface))
-                        OutlinedTextField(value = editAr, onValueChange = { editAr = it }, label = { Text(tr("العنوان بالعربي", "Arabic Title")) }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = editEn, onValueChange = { editEn = it }, label = { Text(tr("العنوان بالإنجليزي", "English Title")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = editAr, onValueChange = { editAr = it }, label = { Text(tr(Str.ARABIC_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = editEn, onValueChange = { editEn = it }, label = { Text(tr(Str.ENGLISH_TITLE)) }, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("camera" to tr("📷 كاميرا", "📷 Camera"), "ai" to tr("✨ ذكاء", "✨ AI"), "design" to tr("🎨 تصميم", "🎨 Design")).forEach { (orig, lbl) ->
+                            listOf("camera" to tr(Str.CAMERA), "ai" to tr(Str.AI), "design" to tr(Str.DESIGN)).forEach { (orig, lbl) ->
                                 FilterChip(selected = editOrigin == orig, onClick = { editOrigin = orig }, label = { Text(lbl) })
                             }
                         }
@@ -885,8 +886,8 @@ fun ArtelligenceApp(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            FilterChip(selected = editPub, onClick = { editPub = !editPub }, label = { Text(if (editPub) tr("منشور ✓", "Live ✓") else tr("مخفي", "Hidden")) })
-                            FilterChip(selected = editFeat, onClick = { editFeat = !editFeat }, label = { Text(if (editFeat) tr("مميز ★", "Star ★") else tr("عادي", "Standard")) })
+                            FilterChip(selected = editPub, onClick = { editPub = !editPub }, label = { Text(if (editPub) tr(Str.LIVE) else tr(Str.HIDDEN)) })
+                            FilterChip(selected = editFeat, onClick = { editFeat = !editFeat }, label = { Text(if (editFeat) tr(Str.STAR) else tr(Str.STANDARD)) })
                         }
                         Button(
                             onClick = {
@@ -906,7 +907,7 @@ fun ArtelligenceApp(
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp)
-                        ) { Text(tr("حفظ التعديلات", "Save Changes")) }
+                        ) { Text(tr(Str.SAVE_CHANGES)) }
                         OutlinedButton(
                             onClick = {
                                 val token = accessToken ?: return@OutlinedButton
@@ -920,7 +921,7 @@ fun ArtelligenceApp(
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)
-                        ) { Text(tr("حذف نهائي", "Delete Permanently")) }
+                        ) { Text(tr(Str.DELETE_PERMANENTLY)) }
                     }
                 } else if (currentPreview != null) {
                     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -929,7 +930,7 @@ fun ArtelligenceApp(
                         Text("${currentPreview.origin.uppercase()} · ${currentPreview.qualityScore}%", color = pal.muted, fontSize = 13.sp)
                         if (accessToken != null && showAdminScreen) {
                             Button(onClick = { editingWork = currentPreview; viewingWork = null }, modifier = Modifier.fillMaxWidth()) {
-                                Text(tr("تعديل هذا العمل", "Edit Work"))
+                                Text(tr(Str.EDIT_WORK))
                             }
                         }
                     }
@@ -945,7 +946,7 @@ fun ArtelligenceApp(
                             Text(if (isAr) currentCol.descAr else currentCol.descEn, fontSize = 13.sp, color = pal.muted)
                             if (currentCol.slug == "photography" && !showAdminScreen) {
                                 OutlinedButton(onClick = { showFullPhotoArchive = !showFullPhotoArchive }) {
-                                    Text(if (showFullPhotoArchive) tr("العودة للمختارات (36)", "Show 36 Selected") else tr("عرض الأرشيف الكامل (${baseWorks.size})", "Full Archive (${baseWorks.size})"))
+                                    Text(if (showFullPhotoArchive) tr(Str.SHOW_36_SELECTED) else tr("عرض الأرشيف الكامل (${baseWorks.size})", "Full Archive (${baseWorks.size})"))
                                 }
                             }
                             if (showAdminScreen && accessToken != null) {
