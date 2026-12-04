@@ -29,6 +29,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +56,29 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.File
+
+class AppViewModel : ViewModel() {
+    var accessToken: String? = null
+    var adminId: String? = null
+    var adminName: String = "admin"
+}
+
+private object DiskCache {
+    private fun file(context: Context, key: String) =
+        File(File(context.filesDir, "artelligence_cache").apply { mkdirs() }, "$key.json")
+
+    fun write(context: Context, key: String, json: String) {
+        try { file(context, key).writeText(json) } catch (_: Exception) {}
+    }
+
+    fun read(context: Context, key: String): String? = try {
+        val f = file(context, key)
+        if (f.exists() && f.length() > 0) f.readText() else null
+    } catch (_: Exception) {
+        null
+    }
+}
 
 private const val SUPABASE_URL = "https://owlglaqltdniywcprzab.supabase.co"
 private const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93bGdsYXFsdGRuaXl3Y3ByemFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNTY2NDgsImV4cCI6MjExMDkzMjY0OH0._Y7iR4YU7z10-TOkRHSYC_466_5pJ3mFSYjRqGgbWGo"
@@ -259,7 +285,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             // 0=Obsidian, 1=Acid (#D5FF5F), 2=Warm Paper, 3=Cobalt (#244BEE)
-            var themeIdx by remember { mutableStateOf(0) }
+            var themeIdx by rememberSaveable { mutableStateOf(0) }
             val themeNames = listOf("Obsidian", "Acid", "Paper", "Cobalt")
             val pal = when (themeIdx) {
                 1 -> AcidPalette
@@ -307,8 +333,9 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     val client = remember { OkHttpClient() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val vm: AppViewModel = viewModel()
 
-    var isAr by remember { mutableStateOf(true) }
+    var isAr by rememberSaveable { mutableStateOf(true) }
     fun tr(ar: String, en: String) = if (isAr) ar else en
 
     // Cloud Data
@@ -320,7 +347,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     var products by remember { mutableStateOf<List<DigitalProductItem>>(emptyList()) }
 
     // Public Navigation: 0=Home, 1=Solutions, 2=Proof, 3=Mind, 4=Lab
-    var publicTab by remember { mutableStateOf(0) }
+    var publicTab by rememberSaveable { mutableStateOf(0) }
     val prefs = remember { context.getSharedPreferences("artelligence_prefs", Context.MODE_PRIVATE) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showcaseMode by remember { mutableStateOf(prefs.getBoolean("showcaseMode", false)) }
@@ -333,7 +360,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 .filter { it.isNotBlank() }
         )
     }
-    var newIdeaText by remember { mutableStateOf("") }
+    var newIdeaText by rememberSaveable { mutableStateOf("") }
     var updateStatus by remember { mutableStateOf("") }
     var updateDownloadUrl by remember { mutableStateOf("") }
     var briefDate by remember { mutableStateOf("") }
@@ -360,22 +387,22 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
             } catch (_: Exception) {}
         }
     }
-    var proofSubTab by remember { mutableStateOf(0) } // 0=CaseStudies, 1=Collections
-    var mindSubTab by remember { mutableStateOf(0) } // 0=MindNotes, 1=AIPyramid, 2=Academy
-    var labSubTab by remember { mutableStateOf(0) } // 0=Quiz, 1=Readiness, 2=Connect
+    var proofSubTab by rememberSaveable { mutableStateOf(0) } // 0=CaseStudies, 1=Collections
+    var mindSubTab by rememberSaveable { mutableStateOf(0) } // 0=MindNotes, 1=AIPyramid, 2=Academy
+    var labSubTab by rememberSaveable { mutableStateOf(0) } // 0=Quiz, 1=Readiness, 2=Connect
 
     var viewingCollection by remember { mutableStateOf<CollectionItem?>(null) }
     var viewingWork by remember { mutableStateOf<WorkItem?>(null) }
     var showFullPhotoArchive by remember { mutableStateOf(false) }
 
     // Solutions & Calculator State
-    var useUsd by remember { mutableStateOf(false) }
-    var missedWeekly by remember { mutableStateOf(12f) }
-    var avgOrderVal by remember { mutableStateOf("15000") }
-    var tdName by remember { mutableStateOf("") }
-    var tdCompany by remember { mutableStateOf("") }
-    var tdUrl by remember { mutableStateOf("") }
-    var tdContact by remember { mutableStateOf("") }
+    var useUsd by rememberSaveable { mutableStateOf(false) }
+    var missedWeekly by rememberSaveable { mutableStateOf(12f) }
+    var avgOrderVal by rememberSaveable { mutableStateOf("15000") }
+    var tdName by rememberSaveable { mutableStateOf("") }
+    var tdCompany by rememberSaveable { mutableStateOf("") }
+    var tdUrl by rememberSaveable { mutableStateOf("") }
+    var tdContact by rememberSaveable { mutableStateOf("") }
     var tdFeedback by remember { mutableStateOf("") }
 
     // AI Pyramid Self-Reflection
@@ -391,23 +418,28 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     var gameAnswered by remember { mutableStateOf<Boolean?>(null) }
 
     // Direct Connect Form
-    var inqName by remember { mutableStateOf("") }
-    var inqContact by remember { mutableStateOf("") }
-    var inqMsg by remember { mutableStateOf("") }
+    var inqName by rememberSaveable { mutableStateOf("") }
+    var inqContact by rememberSaveable { mutableStateOf("") }
+    var inqMsg by rememberSaveable { mutableStateOf("") }
     var inqStatus by remember { mutableStateOf("") }
 
     // Admin Studio State
-    var showAdminScreen by remember { mutableStateOf(false) }
-    var accessToken by remember { mutableStateOf<String?>(null) }
-    var currentAdminId by remember { mutableStateOf<String?>(null) }
-    var currentAdminName by remember { mutableStateOf("admin") }
-    var username by remember { mutableStateOf("") }
+    var showAdminScreen by rememberSaveable { mutableStateOf(false) }
+    var accessToken by remember { mutableStateOf(vm.accessToken) }
+    var currentAdminId by remember { mutableStateOf(vm.adminId) }
+    var currentAdminName by remember { mutableStateOf(vm.adminName) }
+    LaunchedEffect(accessToken, currentAdminId, currentAdminName) {
+        vm.accessToken = accessToken
+        vm.adminId = currentAdminId
+        vm.adminName = currentAdminName
+    }
+    var username by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var loginError by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
 
     // Admin Tabs: 0=CRM, 1=Proof&Sets, 2=Works&Upload, 3=Content4Gate, 4=Inbox&Audit
-    var adminTab by remember { mutableStateOf(0) }
+    var adminTab by rememberSaveable { mutableStateOf(0) }
     var editingWork by remember { mutableStateOf<WorkItem?>(null) }
     var confirmDeleteCol by remember { mutableStateOf<CollectionItem?>(null) }
     var crmDeals by remember { mutableStateOf<List<CrmDealItem>>(emptyList()) }
@@ -447,6 +479,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     var updateApkUrl by remember { mutableStateOf<String?>(null) }
     var toastMsg by remember { mutableStateOf("") }
     var loadError by remember { mutableStateOf<String?>(null) }
+    var offlineMode by remember { mutableStateOf(false) }
 
     fun openUrl(url: String) {
         try {
@@ -495,19 +528,35 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
             try {
                 val authHeader = token ?: SUPABASE_ANON_KEY
 
-                fun getJson(path: String): JSONArray {
-                    val req = Request.Builder()
-                        .url("$SUPABASE_URL/rest/v1/$path")
-                        .addHeader("apikey", SUPABASE_ANON_KEY)
-                        .addHeader("Authorization", "Bearer $authHeader")
-                        .build()
-                    client.newCall(req).execute().use { resp ->
-                        return if (resp.isSuccessful) JSONArray(resp.body?.string() ?: "[]") else JSONArray()
+                var usedCache = false
+                fun getJson(path: String, cacheKey: String): JSONArray {
+                    try {
+                        val req = Request.Builder()
+                            .url("$SUPABASE_URL/rest/v1/$path")
+                            .addHeader("apikey", SUPABASE_ANON_KEY)
+                            .addHeader("Authorization", "Bearer $authHeader")
+                            .build()
+                        client.newCall(req).execute().use { resp ->
+                            if (resp.isSuccessful) {
+                                val body = resp.body?.string() ?: "[]"
+                                DiskCache.write(context, cacheKey, body)
+                                return JSONArray(body)
+                            }
+                            return JSONArray()
+                        }
+                    } catch (e: Exception) {
+                        val cached = DiskCache.read(context, cacheKey)
+                        if (cached != null) {
+                            usedCache = true
+                            return JSONArray(cached)
+                        }
+                        if (usedCache) return JSONArray()
+                        throw e
                     }
                 }
 
                 val colFilter = if (token != null) "" else "&is_published=eq.true"
-                val colArr = getJson("collections?select=id,slug,category,title_en,title_ar,description_en,description_ar,medium_en,medium_ar,is_published$colFilter&order=sort_order")
+                val colArr = getJson("collections?select=id,slug,category,title_en,title_ar,description_en,description_ar,medium_en,medium_ar,is_published$colFilter&order=sort_order", "collections")
                 val cList = mutableListOf<CollectionItem>()
                 for (i in 0 until colArr.length()) {
                     val o = colArr.getJSONObject(i)
@@ -527,7 +576,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 val pageSize = 500
                 var offset = 0
                 while (true) {
-                    val workArr = getJson("works?select=id,slug,title_en,title_ar,origin,chapter,collection_id,image_urls,is_published,is_featured,is_curated,quality_score$workFilter&order=sort_order.asc,id.asc&limit=$pageSize&offset=$offset")
+                    val workArr = getJson("works?select=id,slug,title_en,title_ar,origin,chapter,collection_id,image_urls,is_published,is_featured,is_curated,quality_score$workFilter&order=sort_order.asc,id.asc&limit=$pageSize&offset=$offset", "works_$offset")
                     for (i in 0 until workArr.length()) {
                         val o = workArr.getJSONObject(i)
                         val imgs = o.optJSONObject("image_urls")
@@ -549,7 +598,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 if (gameRounds.isEmpty() && wList.isNotEmpty()) startChallenge(wList)
 
                 val csFilter = if (token != null) "" else "&is_published=eq.true"
-                val csArr = getJson("case_studies?select=*$csFilter&order=sort_order")
+                val csArr = getJson("case_studies?select=*$csFilter&order=sort_order", "case_studies")
                 val csList = mutableListOf<CaseStudyItem>()
                 for (i in 0 until csArr.length()) {
                     val o = csArr.getJSONObject(i)
@@ -571,7 +620,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 }
                 caseStudies = csList
 
-                val offArr = getJson("services_offers?select=*&is_active=eq.true&order=step_order")
+                val offArr = getJson("services_offers?select=*&is_active=eq.true&order=step_order", "services_offers")
                 val offList = mutableListOf<ServiceOfferItem>()
                 for (i in 0 until offArr.length()) {
                     val o = offArr.getJSONObject(i)
@@ -587,7 +636,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 }
                 offers = offList
 
-                val prodArr = getJson("digital_products?select=*&is_published=eq.true&order=sort_order")
+                val prodArr = getJson("digital_products?select=*&is_published=eq.true&order=sort_order", "digital_products")
                 val prodList = mutableListOf<DigitalProductItem>()
                 for (i in 0 until prodArr.length()) {
                     val o = prodArr.getJSONObject(i)
@@ -601,7 +650,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 }
                 products = prodList
 
-                val mnArr = getJson("mind_notes?select=*&is_published=eq.true&order=sort_order")
+                val mnArr = getJson("mind_notes?select=*&is_published=eq.true&order=sort_order", "mind_notes")
                 val mnList = mutableListOf<MindNoteItem>()
                 for (i in 0 until mnArr.length()) {
                     val o = mnArr.getJSONObject(i)
@@ -614,7 +663,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 mindNotes = mnList
 
                 if (token != null) {
-                    val crmArr = getJson("crm_deals?select=*&order=created_at.desc")
+                    val crmArr = getJson("crm_deals?select=*&order=created_at.desc", "crm_deals")
                     val crmList = mutableListOf<CrmDealItem>()
                     for (i in 0 until crmArr.length()) {
                         val o = crmArr.getJSONObject(i)
@@ -630,7 +679,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     }
                     crmDeals = crmList
 
-                    val tdArr = getJson("teardown_requests?select=*&order=created_at.desc")
+                    val tdArr = getJson("teardown_requests?select=*&order=created_at.desc", "teardown_requests")
                     val tdList = mutableListOf<TeardownReqItem>()
                     for (i in 0 until tdArr.length()) {
                         val o = tdArr.getJSONObject(i)
@@ -643,7 +692,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     }
                     teardownReqs = tdList
 
-                    val cpArr = getJson("content_pipeline?select=*&order=created_at.desc")
+                    val cpArr = getJson("content_pipeline?select=*&order=created_at.desc", "content_pipeline")
                     val cpList = mutableListOf<ContentItem>()
                     for (i in 0 until cpArr.length()) {
                         val o = cpArr.getJSONObject(i)
@@ -655,7 +704,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     }
                     contentItems = cpList
 
-                    val comArr = getJson("comments?select=id,body,is_hidden,profiles(display_name),works(title_en)&order=created_at.desc&limit=40")
+                    val comArr = getJson("comments?select=id,body,is_hidden,profiles(display_name),works(title_en)&order=created_at.desc&limit=40", "comments")
                     val comList = mutableListOf<CommentItem>()
                     for (i in 0 until comArr.length()) {
                         val o = comArr.getJSONObject(i)
@@ -667,7 +716,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     }
                     comments = comList
 
-                    val inqArr = getJson("inquiries?select=*&order=created_at.desc&limit=30")
+                    val inqArr = getJson("inquiries?select=*&order=created_at.desc&limit=30", "inquiries")
                     val inqList = mutableListOf<InquiryItem>()
                     for (i in 0 until inqArr.length()) {
                         val o = inqArr.getJSONObject(i)
@@ -680,7 +729,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     inquiries = inqList
 
                     try {
-                        val brArr = getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30")
+                        val brArr = getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30", "client_briefs")
                         val brList = mutableListOf<BriefItem>()
                         for (i in 0 until brArr.length()) {
                             val o = brArr.getJSONObject(i)
@@ -694,7 +743,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                         briefs = brList
                     } catch (_: Exception) {}
 
-                    val logArr = getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25")
+                    val logArr = getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25", "audit_logs")
                     val lList = mutableListOf<AuditLogItem>()
                     for (i in 0 until logArr.length()) {
                         val o = logArr.getJSONObject(i)
@@ -706,6 +755,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                     }
                     auditLogs = lList
                 }
+                offlineMode = usedCache
                 loadError = null
             } catch (e: Exception) {
                 loadError = tr("تعذر تحميل البيانات. تأكد من الاتصال وأعد المحاولة.", "Could not load data. Check your connection and retry.")
@@ -1055,6 +1105,9 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) { Text(tr("تحديث جديد متاح (v$updateVersion) - اضغط للتثبيت المباشر", "Update v$updateVersion available - Tap to install")) }
+                }
+                if (offlineMode) {
+                    Text(tr("بدون اتصال · بتعرض بيانات محفوظة من آخر تحميل", "Offline · showing data cached from the last sync"), color = pal.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
                 }
                 if (loadError != null) {
                     Row(
