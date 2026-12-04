@@ -76,6 +76,14 @@ private val GreenOk = Color(0xFF10B981)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Debug-only hooks so CI can open the settings screen in a chosen language.
+        val debugSettings = BuildConfig.DEBUG && intent.getBooleanExtra("debug_settings", false)
+        if (BuildConfig.DEBUG) {
+            when (intent.getStringExtra("debug_lang")) {
+                "en" -> SettingsStore.setLanguage(this, AppLanguage.EN)
+                "ar" -> SettingsStore.setLanguage(this, AppLanguage.AR)
+            }
+        }
         setContent {
             // 0=Obsidian, 1=Acid (#D5FF5F), 2=Warm Paper, 3=Cobalt (#244BEE)
             val appContext = LocalContext.current
@@ -117,6 +125,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = pal.bg) {
                     ArtelligenceApp(
                         pal = pal,
+                        openSettingsInitially = debugSettings,
                         themeMode = themeMode,
                         onThemeModeChange = {
                             themeMode = it
@@ -131,7 +140,12 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ArtelligenceApp(pal: ArtPalette, themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
+fun ArtelligenceApp(
+    pal: ArtPalette,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    openSettingsInitially: Boolean = false
+) {
     val client = remember { OkHttpClient() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -152,7 +166,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeMode: ThemeMode, onThemeModeChange: (T
 
     var language by remember { mutableStateOf(SettingsStore.language(context)) }
     val isAr = language == AppLanguage.AR
-    var showSettingsScreen by remember { mutableStateOf(false) }
+    var showSettingsScreen by remember { mutableStateOf(openSettingsInitially) }
     var notificationsOn by remember { mutableStateOf(SettingsStore.notificationsEnabled(context)) }
     val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
