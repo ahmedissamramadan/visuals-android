@@ -446,6 +446,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     var updateVersion by remember { mutableStateOf<String?>(null) }
     var updateApkUrl by remember { mutableStateOf<String?>(null) }
     var toastMsg by remember { mutableStateOf("") }
+    var loadError by remember { mutableStateOf<String?>(null) }
 
     fun openUrl(url: String) {
         try {
@@ -491,212 +492,223 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
 
     suspend fun loadAllData(token: String? = accessToken) {
         withContext(Dispatchers.IO) {
-            val authHeader = token ?: SUPABASE_ANON_KEY
+            try {
+                val authHeader = token ?: SUPABASE_ANON_KEY
 
-            fun getJson(path: String): JSONArray {
-                val req = Request.Builder()
-                    .url("$SUPABASE_URL/rest/v1/$path")
-                    .addHeader("apikey", SUPABASE_ANON_KEY)
-                    .addHeader("Authorization", "Bearer $authHeader")
-                    .build()
-                client.newCall(req).execute().use { resp ->
-                    return if (resp.isSuccessful) JSONArray(resp.body?.string() ?: "[]") else JSONArray()
+                fun getJson(path: String): JSONArray {
+                    val req = Request.Builder()
+                        .url("$SUPABASE_URL/rest/v1/$path")
+                        .addHeader("apikey", SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer $authHeader")
+                        .build()
+                    client.newCall(req).execute().use { resp ->
+                        return if (resp.isSuccessful) JSONArray(resp.body?.string() ?: "[]") else JSONArray()
+                    }
                 }
-            }
 
-            val colFilter = if (token != null) "" else "&is_published=eq.true"
-            val colArr = getJson("collections?select=id,slug,category,title_en,title_ar,description_en,description_ar,medium_en,medium_ar,is_published$colFilter&order=sort_order")
-            val cList = mutableListOf<CollectionItem>()
-            for (i in 0 until colArr.length()) {
-                val o = colArr.getJSONObject(i)
-                cList.add(CollectionItem(
-                    o.getString("id"), o.getString("slug"), o.optString("category", "personal"),
-                    o.getString("title_en"), o.getString("title_ar"),
-                    o.optString("description_en", ""), o.optString("description_ar", ""),
-                    o.optString("medium_en", ""), o.optString("medium_ar", ""),
-                    o.optBoolean("is_published", true)
-                ))
-            }
-            collections = cList
-            viewingCollection?.let { vc -> viewingCollection = cList.find { it.id == vc.id } }
-
-            val workFilter = if (token != null) "" else "&is_published=eq.true"
-            val workArr = getJson("works?select=id,slug,title_en,title_ar,origin,chapter,collection_id,image_urls,is_published,is_featured,is_curated,quality_score$workFilter&order=sort_order&limit=400")
-            val wList = mutableListOf<WorkItem>()
-            for (i in 0 until workArr.length()) {
-                val o = workArr.getJSONObject(i)
-                val imgs = o.optJSONObject("image_urls")
-                val thumb = imgs?.optString("480")?.ifBlank { imgs.optString("1200", "") } ?: ""
-                val full = imgs?.optString("1200")?.ifBlank { thumb } ?: thumb
-                wList.add(WorkItem(
-                    o.getString("id"), o.getString("slug"),
-                    o.optString("title_en", ""), o.optString("title_ar", ""),
-                    o.getString("origin"), o.optString("chapter", ""),
-                    o.getString("collection_id"), thumb, full,
-                    o.optBoolean("is_published", true), o.optBoolean("is_featured", false),
-                    o.optBoolean("is_curated", true), o.optInt("quality_score", 85)
-                ))
-            }
-            works = wList
-            if (gameRounds.isEmpty() && wList.isNotEmpty()) startChallenge(wList)
-
-            val csFilter = if (token != null) "" else "&is_published=eq.true"
-            val csArr = getJson("case_studies?select=*$csFilter&order=sort_order")
-            val csList = mutableListOf<CaseStudyItem>()
-            for (i in 0 until csArr.length()) {
-                val o = csArr.getJSONObject(i)
-                csList.add(CaseStudyItem(
-                    o.getString("id"), o.getString("slug"),
-                    o.getString("title_ar"), o.getString("title_en"),
-                    o.optString("anon_title_ar", ""), o.optString("anon_title_en", ""),
-                    o.optBoolean("is_anonymized", false), o.optBoolean("is_illustrative", false),
-                    o.optBoolean("is_published", true),
-                    o.getString("sector_ar"), o.getString("sector_en"),
-                    o.getString("problem_ar"), o.getString("problem_en"),
-                    o.getString("solution_ar"), o.getString("solution_en"),
-                    o.getString("outcome_ar"), o.getString("outcome_en"),
-                    jsonArrayToStringList(o.optJSONArray("deliverables_ar")),
-                    jsonArrayToStringList(o.optJSONArray("deliverables_en")),
-                    o.optString("evidence_note_ar", ""), o.optString("evidence_note_en", ""),
-                    o.optString("collection_slug", ""), o.optString("external_url", ""), o.optString("cover_url", "")
-                ))
-            }
-            caseStudies = csList
-
-            val offArr = getJson("services_offers?select=*&is_active=eq.true&order=step_order")
-            val offList = mutableListOf<ServiceOfferItem>()
-            for (i in 0 until offArr.length()) {
-                val o = offArr.getJSONObject(i)
-                offList.add(ServiceOfferItem(
-                    o.getString("id"), o.getString("slug"),
-                    o.optString("badge_ar", ""), o.optString("badge_en", ""),
-                    o.getString("title_ar"), o.getString("title_en"),
-                    o.optString("subtitle_ar", ""), o.optString("subtitle_en", ""),
-                    o.optString("price_egp_label", ""), o.optString("price_usd_label", ""),
-                    jsonArrayToStringList(o.optJSONArray("deliverables_ar")),
-                    jsonArrayToStringList(o.optJSONArray("deliverables_en"))
-                ))
-            }
-            offers = offList
-
-            val prodArr = getJson("digital_products?select=*&is_published=eq.true&order=sort_order")
-            val prodList = mutableListOf<DigitalProductItem>()
-            for (i in 0 until prodArr.length()) {
-                val o = prodArr.getJSONObject(i)
-                prodList.add(DigitalProductItem(
-                    o.getString("id"), o.getString("slug"),
-                    o.getString("title_ar"), o.getString("title_en"),
-                    o.getString("description_ar"), o.getString("description_en"),
-                    o.optString("stats_badge_ar", ""), o.optString("stats_badge_en", ""),
-                    o.optString("live_url", "")
-                ))
-            }
-            products = prodList
-
-            val mnArr = getJson("mind_notes?select=*&is_published=eq.true&order=sort_order")
-            val mnList = mutableListOf<MindNoteItem>()
-            for (i in 0 until mnArr.length()) {
-                val o = mnArr.getJSONObject(i)
-                mnList.add(MindNoteItem(
-                    o.getString("id"), o.getString("slug"), o.getString("category"),
-                    o.getString("title_ar"), o.getString("title_en"),
-                    o.getString("body_ar"), o.getString("body_en")
-                ))
-            }
-            mindNotes = mnList
-
-            if (token != null) {
-                val crmArr = getJson("crm_deals?select=*&order=created_at.desc")
-                val crmList = mutableListOf<CrmDealItem>()
-                for (i in 0 until crmArr.length()) {
-                    val o = crmArr.getJSONObject(i)
-                    crmList.add(CrmDealItem(
-                        o.getString("id"), o.getString("company_name"),
-                        o.optString("decision_maker", ""), o.optString("sector", "factories"),
-                        o.optString("stage", "queued"), o.optString("next_action_ar", ""),
-                        o.optDouble("proposed_egp", 40000.0),
-                        o.optDouble("signed_amount_egp", 0.0),
-                        o.optDouble("signed_mrr_usd", 0.0),
-                        o.optBoolean("is_signed", false)
+                val colFilter = if (token != null) "" else "&is_published=eq.true"
+                val colArr = getJson("collections?select=id,slug,category,title_en,title_ar,description_en,description_ar,medium_en,medium_ar,is_published$colFilter&order=sort_order")
+                val cList = mutableListOf<CollectionItem>()
+                for (i in 0 until colArr.length()) {
+                    val o = colArr.getJSONObject(i)
+                    cList.add(CollectionItem(
+                        o.getString("id"), o.getString("slug"), o.optString("category", "personal"),
+                        o.getString("title_en"), o.getString("title_ar"),
+                        o.optString("description_en", ""), o.optString("description_ar", ""),
+                        o.optString("medium_en", ""), o.optString("medium_ar", ""),
+                        o.optBoolean("is_published", true)
                     ))
                 }
-                crmDeals = crmList
+                collections = cList
+                viewingCollection?.let { vc -> viewingCollection = cList.find { it.id == vc.id } }
 
-                val tdArr = getJson("teardown_requests?select=*&order=created_at.desc")
-                val tdList = mutableListOf<TeardownReqItem>()
-                for (i in 0 until tdArr.length()) {
-                    val o = tdArr.getJSONObject(i)
-                    tdList.add(TeardownReqItem(
-                        o.getString("id"), o.getString("sender_name"),
-                        o.optString("company_name", ""), o.getString("account_or_site_url"),
-                        o.optString("sales_model", "b2b"), o.optString("primary_channel", "whatsapp"),
-                        o.getString("contact_info"), o.optString("status", "new")
+                val workFilter = if (token != null) "" else "&is_published=eq.true"
+                val wList = mutableListOf<WorkItem>()
+                val pageSize = 500
+                var offset = 0
+                while (true) {
+                    val workArr = getJson("works?select=id,slug,title_en,title_ar,origin,chapter,collection_id,image_urls,is_published,is_featured,is_curated,quality_score$workFilter&order=sort_order.asc,id.asc&limit=$pageSize&offset=$offset")
+                    for (i in 0 until workArr.length()) {
+                        val o = workArr.getJSONObject(i)
+                        val imgs = o.optJSONObject("image_urls")
+                        val thumb = imgs?.optString("480")?.ifBlank { imgs.optString("1200", "") } ?: ""
+                        val full = imgs?.optString("1200")?.ifBlank { thumb } ?: thumb
+                        wList.add(WorkItem(
+                            o.getString("id"), o.getString("slug"),
+                            o.optString("title_en", ""), o.optString("title_ar", ""),
+                            o.getString("origin"), o.optString("chapter", ""),
+                            o.getString("collection_id"), thumb, full,
+                            o.optBoolean("is_published", true), o.optBoolean("is_featured", false),
+                            o.optBoolean("is_curated", true), o.optInt("quality_score", 85)
+                        ))
+                    }
+                    if (workArr.length() < pageSize || offset > 5000) break
+                    offset += pageSize
+                }
+                works = wList
+                if (gameRounds.isEmpty() && wList.isNotEmpty()) startChallenge(wList)
+
+                val csFilter = if (token != null) "" else "&is_published=eq.true"
+                val csArr = getJson("case_studies?select=*$csFilter&order=sort_order")
+                val csList = mutableListOf<CaseStudyItem>()
+                for (i in 0 until csArr.length()) {
+                    val o = csArr.getJSONObject(i)
+                    csList.add(CaseStudyItem(
+                        o.getString("id"), o.getString("slug"),
+                        o.getString("title_ar"), o.getString("title_en"),
+                        o.optString("anon_title_ar", ""), o.optString("anon_title_en", ""),
+                        o.optBoolean("is_anonymized", false), o.optBoolean("is_illustrative", false),
+                        o.optBoolean("is_published", true),
+                        o.getString("sector_ar"), o.getString("sector_en"),
+                        o.getString("problem_ar"), o.getString("problem_en"),
+                        o.getString("solution_ar"), o.getString("solution_en"),
+                        o.getString("outcome_ar"), o.getString("outcome_en"),
+                        jsonArrayToStringList(o.optJSONArray("deliverables_ar")),
+                        jsonArrayToStringList(o.optJSONArray("deliverables_en")),
+                        o.optString("evidence_note_ar", ""), o.optString("evidence_note_en", ""),
+                        o.optString("collection_slug", ""), o.optString("external_url", ""), o.optString("cover_url", "")
                     ))
                 }
-                teardownReqs = tdList
+                caseStudies = csList
 
-                val cpArr = getJson("content_pipeline?select=*&order=created_at.desc")
-                val cpList = mutableListOf<ContentItem>()
-                for (i in 0 until cpArr.length()) {
-                    val o = cpArr.getJSONObject(i)
-                    cpList.add(ContentItem(
-                        o.getString("id"), o.getString("title_ar"),
-                        o.optString("hook_ar", ""), o.optString("source_proof", ""),
-                        o.optInt("current_gate", 1), o.optString("status", "draft")
+                val offArr = getJson("services_offers?select=*&is_active=eq.true&order=step_order")
+                val offList = mutableListOf<ServiceOfferItem>()
+                for (i in 0 until offArr.length()) {
+                    val o = offArr.getJSONObject(i)
+                    offList.add(ServiceOfferItem(
+                        o.getString("id"), o.getString("slug"),
+                        o.optString("badge_ar", ""), o.optString("badge_en", ""),
+                        o.getString("title_ar"), o.getString("title_en"),
+                        o.optString("subtitle_ar", ""), o.optString("subtitle_en", ""),
+                        o.optString("price_egp_label", ""), o.optString("price_usd_label", ""),
+                        jsonArrayToStringList(o.optJSONArray("deliverables_ar")),
+                        jsonArrayToStringList(o.optJSONArray("deliverables_en"))
                     ))
                 }
-                contentItems = cpList
+                offers = offList
 
-                val comArr = getJson("comments?select=id,body,is_hidden,profiles(display_name),works(title_en)&order=created_at.desc&limit=40")
-                val comList = mutableListOf<CommentItem>()
-                for (i in 0 until comArr.length()) {
-                    val o = comArr.getJSONObject(i)
-                    comList.add(CommentItem(
-                        o.getString("id"), o.getString("body"), o.getBoolean("is_hidden"),
-                        o.optJSONObject("profiles")?.optString("display_name") ?: "Visitor",
-                        o.optJSONObject("works")?.optString("title_en") ?: ""
+                val prodArr = getJson("digital_products?select=*&is_published=eq.true&order=sort_order")
+                val prodList = mutableListOf<DigitalProductItem>()
+                for (i in 0 until prodArr.length()) {
+                    val o = prodArr.getJSONObject(i)
+                    prodList.add(DigitalProductItem(
+                        o.getString("id"), o.getString("slug"),
+                        o.getString("title_ar"), o.getString("title_en"),
+                        o.getString("description_ar"), o.getString("description_en"),
+                        o.optString("stats_badge_ar", ""), o.optString("stats_badge_en", ""),
+                        o.optString("live_url", "")
                     ))
                 }
-                comments = comList
+                products = prodList
 
-                val inqArr = getJson("inquiries?select=*&order=created_at.desc&limit=30")
-                val inqList = mutableListOf<InquiryItem>()
-                for (i in 0 until inqArr.length()) {
-                    val o = inqArr.getJSONObject(i)
-                    inqList.add(InquiryItem(
-                        o.getString("id"), o.getString("sender_name"), o.getString("sender_contact"),
-                        o.getString("message"), o.optBoolean("is_resolved", false),
-                        o.optString("created_at", "").take(16).replace("T", " ")
+                val mnArr = getJson("mind_notes?select=*&is_published=eq.true&order=sort_order")
+                val mnList = mutableListOf<MindNoteItem>()
+                for (i in 0 until mnArr.length()) {
+                    val o = mnArr.getJSONObject(i)
+                    mnList.add(MindNoteItem(
+                        o.getString("id"), o.getString("slug"), o.getString("category"),
+                        o.getString("title_ar"), o.getString("title_en"),
+                        o.getString("body_ar"), o.getString("body_en")
                     ))
                 }
-                inquiries = inqList
+                mindNotes = mnList
 
-                try {
-                    val brArr = getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30")
-                    val brList = mutableListOf<BriefItem>()
-                    for (i in 0 until brArr.length()) {
-                        val o = brArr.getJSONObject(i)
-                        brList.add(BriefItem(
-                            o.getString("id"), o.optString("full_name", "-"), o.optString("company", "-"),
-                            o.optString("email", "-"), o.optString("phone", ""), o.optString("sector", "-"),
-                            o.optString("budget", "-"), o.optString("status", "new"), o.optString("notes", ""),
+                if (token != null) {
+                    val crmArr = getJson("crm_deals?select=*&order=created_at.desc")
+                    val crmList = mutableListOf<CrmDealItem>()
+                    for (i in 0 until crmArr.length()) {
+                        val o = crmArr.getJSONObject(i)
+                        crmList.add(CrmDealItem(
+                            o.getString("id"), o.getString("company_name"),
+                            o.optString("decision_maker", ""), o.optString("sector", "factories"),
+                            o.optString("stage", "queued"), o.optString("next_action_ar", ""),
+                            o.optDouble("proposed_egp", 40000.0),
+                            o.optDouble("signed_amount_egp", 0.0),
+                            o.optDouble("signed_mrr_usd", 0.0),
+                            o.optBoolean("is_signed", false)
+                        ))
+                    }
+                    crmDeals = crmList
+
+                    val tdArr = getJson("teardown_requests?select=*&order=created_at.desc")
+                    val tdList = mutableListOf<TeardownReqItem>()
+                    for (i in 0 until tdArr.length()) {
+                        val o = tdArr.getJSONObject(i)
+                        tdList.add(TeardownReqItem(
+                            o.getString("id"), o.getString("sender_name"),
+                            o.optString("company_name", ""), o.getString("account_or_site_url"),
+                            o.optString("sales_model", "b2b"), o.optString("primary_channel", "whatsapp"),
+                            o.getString("contact_info"), o.optString("status", "new")
+                        ))
+                    }
+                    teardownReqs = tdList
+
+                    val cpArr = getJson("content_pipeline?select=*&order=created_at.desc")
+                    val cpList = mutableListOf<ContentItem>()
+                    for (i in 0 until cpArr.length()) {
+                        val o = cpArr.getJSONObject(i)
+                        cpList.add(ContentItem(
+                            o.getString("id"), o.getString("title_ar"),
+                            o.optString("hook_ar", ""), o.optString("source_proof", ""),
+                            o.optInt("current_gate", 1), o.optString("status", "draft")
+                        ))
+                    }
+                    contentItems = cpList
+
+                    val comArr = getJson("comments?select=id,body,is_hidden,profiles(display_name),works(title_en)&order=created_at.desc&limit=40")
+                    val comList = mutableListOf<CommentItem>()
+                    for (i in 0 until comArr.length()) {
+                        val o = comArr.getJSONObject(i)
+                        comList.add(CommentItem(
+                            o.getString("id"), o.getString("body"), o.getBoolean("is_hidden"),
+                            o.optJSONObject("profiles")?.optString("display_name") ?: "Visitor",
+                            o.optJSONObject("works")?.optString("title_en") ?: ""
+                        ))
+                    }
+                    comments = comList
+
+                    val inqArr = getJson("inquiries?select=*&order=created_at.desc&limit=30")
+                    val inqList = mutableListOf<InquiryItem>()
+                    for (i in 0 until inqArr.length()) {
+                        val o = inqArr.getJSONObject(i)
+                        inqList.add(InquiryItem(
+                            o.getString("id"), o.getString("sender_name"), o.getString("sender_contact"),
+                            o.getString("message"), o.optBoolean("is_resolved", false),
                             o.optString("created_at", "").take(16).replace("T", " ")
                         ))
                     }
-                    briefs = brList
-                } catch (_: Exception) {}
+                    inquiries = inqList
 
-                val logArr = getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25")
-                val lList = mutableListOf<AuditLogItem>()
-                for (i in 0 until logArr.length()) {
-                    val o = logArr.getJSONObject(i)
-                    lList.add(AuditLogItem(
-                        o.getString("id"), o.getString("admin_name"), o.getString("action"),
-                        o.getString("target_type"), o.getString("target_id"),
-                        o.optString("created_at", "").take(16).replace("T", " ")
-                    ))
+                    try {
+                        val brArr = getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30")
+                        val brList = mutableListOf<BriefItem>()
+                        for (i in 0 until brArr.length()) {
+                            val o = brArr.getJSONObject(i)
+                            brList.add(BriefItem(
+                                o.getString("id"), o.optString("full_name", "-"), o.optString("company", "-"),
+                                o.optString("email", "-"), o.optString("phone", ""), o.optString("sector", "-"),
+                                o.optString("budget", "-"), o.optString("status", "new"), o.optString("notes", ""),
+                                o.optString("created_at", "").take(16).replace("T", " ")
+                            ))
+                        }
+                        briefs = brList
+                    } catch (_: Exception) {}
+
+                    val logArr = getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25")
+                    val lList = mutableListOf<AuditLogItem>()
+                    for (i in 0 until logArr.length()) {
+                        val o = logArr.getJSONObject(i)
+                        lList.add(AuditLogItem(
+                            o.getString("id"), o.getString("admin_name"), o.getString("action"),
+                            o.getString("target_type"), o.getString("target_id"),
+                            o.optString("created_at", "").take(16).replace("T", " ")
+                        ))
+                    }
+                    auditLogs = lList
                 }
-                auditLogs = lList
+                loadError = null
+            } catch (e: Exception) {
+                loadError = tr("تعذر تحميل البيانات. تأكد من الاتصال وأعد المحاولة.", "Could not load data. Check your connection and retry.")
             }
         }
     }
@@ -869,6 +881,91 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
             )
         }
 
+        if (showSettingsDialog) {
+            AlertDialog(
+                onDismissRequest = { showSettingsDialog = false },
+                title = { Text(tr("إعدادات التطبيق", "App Settings")) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("وضع العرض للعملاء", "Client Showcase Mode"))
+                            Switch(checked = showcaseMode, onCheckedChange = { showcaseMode = it; prefs.edit().putBoolean("showcaseMode", it).apply(); publicTab = 0 })
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("إظهار النشرة الصباحية", "Show Morning Brief"))
+                            Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it; prefs.edit().putBoolean("showMorningBrief", it).apply() })
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
+                            Switch(checked = calmMode, onCheckedChange = { calmMode = it; prefs.edit().putBoolean("calmMode", it).apply() })
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { isAr = !isAr }, modifier = Modifier.weight(1f)) {
+                                Text(if (isAr) "English" else "عربي")
+                            }
+                            OutlinedButton(onClick = onCycleTheme, modifier = Modifier.weight(1f)) {
+                                Text(themeLabel)
+                            }
+                        }
+                        Button(onClick = { briefRefreshTrigger++; scope.launch { loadAllData(accessToken) }; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                            Text(tr("تحديث النشرة والبيانات", "Refresh All Data"))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                updateStatus = tr("جاري فحص التحديثات...", "Checking for updates...")
+                                updateDownloadUrl = ""
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        try {
+                                            val req = Request.Builder().url("https://api.github.com/repos/ahmedissamramadan/visuals-android/releases/latest").build()
+                                            OkHttpClient().newCall(req).execute().use { resp ->
+                                                if (resp.isSuccessful) {
+                                                    val json = JSONObject(resp.body?.string() ?: "{}")
+                                                    val tag = json.optString("tag_name", "")
+                                                    val assets = json.optJSONArray("assets")
+                                                    val apkUrl = if (assets != null && assets.length() > 0) assets.getJSONObject(0).optString("browser_download_url", "") else ""
+                                                    val fallbackUrl = json.optString("html_url", "https://github.com/ahmedissamramadan/visuals-android/releases")
+                                                    updateDownloadUrl = apkUrl.ifEmpty { fallbackUrl }
+                                                    updateStatus = tr("أحدث إصدار متاح: $tag", "Latest release: $tag")
+                                                } else {
+                                                    updateStatus = tr("تعذر فحص التحديثات (${resp.code})", "Check failed (${resp.code})")
+                                                }
+                                            }
+                                        } catch (_: Exception) {
+                                            updateStatus = tr("تعذر الاتصال بـ GitHub", "Could not reach GitHub")
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(tr("فحص وجود تحديث للتطبيق", "Check for App Updates"))
+                        }
+                        if (updateStatus.isNotEmpty()) {
+                            Text(updateStatus, fontSize = 12.sp, color = pal.muted)
+                        }
+                        if (updateDownloadUrl.isNotEmpty()) {
+                            Button(onClick = {
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateDownloadUrl)))
+                                } catch (_: Exception) {}
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Text(tr("تحميل التحديث الآن", "Download Update Now"))
+                            }
+                        }
+                        TextButton(onClick = { showAdminScreen = !showAdminScreen; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                            Text(tr("فتح مركز القيادة (Admin)", "Open Command Studio (Admin)"))
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showSettingsDialog = false }) {
+                        Text(tr("إغلاق", "Close"))
+                    }
+                }
+            )
+        }
+
         Scaffold(
             containerColor = pal.bg,
             topBar = {
@@ -958,6 +1055,16 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) { Text(tr("تحديث جديد متاح (v$updateVersion) - اضغط للتثبيت المباشر", "Update v$updateVersion available - Tap to install")) }
+                }
+                if (loadError != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, DangerRed, RoundedCornerShape(10.dp)).padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(loadError!!, color = pal.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { scope.launch { loadAllData(accessToken) } }) { Text(tr("إعادة المحاولة", "Retry"), color = DangerRed) }
+                    }
                 }
                 if (toastMsg.isNotBlank()) {
                     Text(toastMsg, color = GreenOk, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
@@ -1104,7 +1211,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                             Spacer(Modifier.height(6.dp))
                             Text(tr("مخصص لإدارة الـ Mini-CRM والتشريح والمحتوى والمجموعات", "Authorized administrators only · Full audit trail active"), fontSize = 12.sp, color = pal.muted)
                             Spacer(Modifier.height(16.dp))
-                            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(tr("البريد الإلكتروني أو المعرّف", "Email or Handle")) }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(tr("البريد الإلكتروني", "Email")) }, modifier = Modifier.fillMaxWidth())
                             Spacer(Modifier.height(10.dp))
                             OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(tr("كلمة المرور", "Password")) }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                             if (loginError != null) Text(loginError!!, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
@@ -1113,10 +1220,11 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                 onClick = {
                                     scope.launch {
                                         isLoading = true; loginError = null
-                                        val email = when {
-                                            username.trim().equals("boda890", ignoreCase = true) -> "bodykhaled5000@gmail.com"
-                                            username.trim().equals("admin", ignoreCase = true) -> "ahmedissam.personal@gmail.com"
-                                            else -> username.trim()
+                                        val email = username.trim()
+                                        if (!email.contains("@")) {
+                                            loginError = tr("استخدم الإيميل الكامل (فيه @) بدل المعرّف المختصر", "Use your full email address instead of a short handle")
+                                            isLoading = false
+                                            return@launch
                                         }
                                         val payload = JSONObject().put("email", email).put("password", password).toString()
                                         withContext(Dispatchers.IO) {
@@ -1126,7 +1234,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 if (resp.isSuccessful && json.has("access_token")) {
                                                     val tok = json.getString("access_token")
                                                     currentAdminId = json.optJSONObject("user")?.optString("id")
-                                                    currentAdminName = if (email.startsWith("bodykhaled")) "boda890" else "admin"
+                                                    currentAdminName = email.substringBefore("@")
                                                     accessToken = tok
                                                     loadAllData(tok)
                                                 } else loginError = tr("بيانات الدخول غير صحيحة", "Invalid credentials")
@@ -1643,92 +1751,6 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                         }
                                     }
                                 }
-                            item {
-                                if (showSettingsDialog) {
-                                    AlertDialog(
-                                        onDismissRequest = { showSettingsDialog = false },
-                                        title = { Text(tr("إعدادات التطبيق", "App Settings")) },
-                                        text = {
-                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(tr("وضع العرض للعملاء", "Client Showcase Mode"))
-                                                    Switch(checked = showcaseMode, onCheckedChange = { showcaseMode = it; prefs.edit().putBoolean("showcaseMode", it).apply(); publicTab = 0 })
-                                                }
-                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(tr("إظهار النشرة الصباحية", "Show Morning Brief"))
-                                                    Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it; prefs.edit().putBoolean("showMorningBrief", it).apply() })
-                                                }
-                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                    Text(tr("الوضع الهادئ (مسافات مريحة)", "Calm Spacing Mode"))
-                                                    Switch(checked = calmMode, onCheckedChange = { calmMode = it; prefs.edit().putBoolean("calmMode", it).apply() })
-                                                }
-                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    OutlinedButton(onClick = { isAr = !isAr }, modifier = Modifier.weight(1f)) {
-                                                        Text(if (isAr) "English" else "عربي")
-                                                    }
-                                                    OutlinedButton(onClick = onCycleTheme, modifier = Modifier.weight(1f)) {
-                                                        Text(themeLabel)
-                                                    }
-                                                }
-                                                Button(onClick = { briefRefreshTrigger++; scope.launch { loadAllData(accessToken) }; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                                                    Text(tr("تحديث النشرة والبيانات", "Refresh All Data"))
-                                                }
-                                                OutlinedButton(
-                                                    onClick = {
-                                                        updateStatus = tr("جاري فحص التحديثات...", "Checking for updates...")
-                                                        updateDownloadUrl = ""
-                                                        scope.launch {
-                                                            withContext(Dispatchers.IO) {
-                                                                try {
-                                                                    val req = Request.Builder().url("https://api.github.com/repos/ahmedissamramadan/visuals-android/releases/latest").build()
-                                                                    OkHttpClient().newCall(req).execute().use { resp ->
-                                                                        if (resp.isSuccessful) {
-                                                                            val json = JSONObject(resp.body?.string() ?: "{}")
-                                                                            val tag = json.optString("tag_name", "")
-                                                                            val assets = json.optJSONArray("assets")
-                                                                            val apkUrl = if (assets != null && assets.length() > 0) assets.getJSONObject(0).optString("browser_download_url", "") else ""
-                                                                            val fallbackUrl = json.optString("html_url", "https://github.com/ahmedissamramadan/visuals-android/releases")
-                                                                            updateDownloadUrl = apkUrl.ifEmpty { fallbackUrl }
-                                                                            updateStatus = tr("أحدث إصدار متاح: $tag", "Latest release: $tag")
-                                                                        } else {
-                                                                            updateStatus = tr("تعذر فحص التحديثات (${resp.code})", "Check failed (${resp.code})")
-                                                                        }
-                                                                    }
-                                                                } catch (_: Exception) {
-                                                                    updateStatus = tr("تعذر الاتصال بـ GitHub", "Could not reach GitHub")
-                                                                }
-                                                            }
-                                                        }
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth()
-                                                ) {
-                                                    Text(tr("فحص وجود تحديث للتطبيق", "Check for App Updates"))
-                                                }
-                                                if (updateStatus.isNotEmpty()) {
-                                                    Text(updateStatus, fontSize = 12.sp, color = pal.muted)
-                                                }
-                                                if (updateDownloadUrl.isNotEmpty()) {
-                                                    Button(onClick = {
-                                                        try {
-                                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateDownloadUrl)))
-                                                        } catch (_: Exception) {}
-                                                    }, modifier = Modifier.fillMaxWidth()) {
-                                                        Text(tr("تحميل التحديث الآن", "Download Update Now"))
-                                                    }
-                                                }
-                                                TextButton(onClick = { showAdminScreen = !showAdminScreen; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                                                    Text(tr("فتح مركز القيادة (Admin)", "Open Command Studio (Admin)"))
-                                                }
-                                            }
-                                        },
-                                        confirmButton = {
-                                            TextButton(onClick = { showSettingsDialog = false }) {
-                                                Text(tr("إغلاق", "Close"))
-                                            }
-                                        }
-                                    )
-                                }
-                            }
 
                                 item {
                                     Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
