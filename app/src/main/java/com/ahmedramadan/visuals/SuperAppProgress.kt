@@ -18,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -167,11 +166,10 @@ fun SuperAppProgressScreen(
         }
     }
 
+    // Refresh when the tab is opened or the session changes. No 5s polling loop:
+    // it burned battery and Supabase quota while the screen was idle.
     LaunchedEffect(accessToken) {
-        while (accessToken != null) {
-            fetchAll()
-            delay(5000)
-        }
+        if (accessToken != null) fetchAll()
     }
 
     LazyColumn(
