@@ -68,7 +68,7 @@ internal const val SUPABASE_URL = "https://owlglaqltdniywcprzab.supabase.co"
 internal const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93bGdsYXFsdGRuaXl3Y3ByemFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNTY2NDgsImV4cCI6MjExMDkzMjY0OH0._Y7iR4YU7z10-TOkRHSYC_466_5pJ3mFSYjRqGgbWGo"
 private const val HEADSHOT_URL = "https://owlglaqltdniywcprzab.supabase.co/storage/v1/object/public/visuals/brand/ahmed-headshot-480.webp"
 
-private val DangerRed = Color(0xFFEF4444)
+internal val DangerRed = Color(0xFFEF4444)
 private val GreenOk = Color(0xFF10B981)
 
 
@@ -918,44 +918,39 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 } else if (showAdminScreen) {
                     // EXECUTIVE COMMAND STUDIO
                     if (accessToken == null) {
-                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(tr("دخول مركز القيادة", "Command Studio Sign-In"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = pal.text)
-                            Spacer(Modifier.height(6.dp))
-                            Text(tr("مخصص لإدارة الـ Mini-CRM والتشريح والمحتوى والمجموعات", "Authorized administrators only · Full audit trail active"), fontSize = 12.sp, color = pal.muted)
-                            Spacer(Modifier.height(16.dp))
-                            OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text(tr("البريد الإلكتروني", "Email")) }, modifier = Modifier.fillMaxWidth())
-                            Spacer(Modifier.height(10.dp))
-                            OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(tr("كلمة المرور", "Password")) }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                            if (loginError != null) Text(loginError!!, color = DangerRed, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-                            Spacer(Modifier.height(16.dp))
-                            Button(
-                                onClick = {
-                                    scope.launch {
-                                        isLoading = true; loginError = null
-                                        val email = username.trim()
-                                        if (!email.contains("@")) {
-                                            loginError = tr("استخدم الإيميل الكامل (فيه @) بدل المعرّف المختصر", "Use your full email address instead of a short handle")
-                                            isLoading = false
-                                            return@launch
-                                        }
-                                        val signIn = authPasswordSignIn(email, password)
-                                        val json = signIn.second
-                                        if (signIn.first && json.has("access_token")) {
-                                            val tok = json.getString("access_token")
-                                            currentAdminId = json.optJSONObject("user")?.optString("id")
-                                            currentAdminName = email.substringBefore("@")
-                                            SessionStore.saveRefreshToken(context, json.optString("refresh_token", ""))
-                                            applyProfile(tok, currentAdminId)
-                                            accessToken = tok
-                                            loadAllData(tok)
-                                        } else loginError = tr("بيانات الدخول غير صحيحة", "Invalid credentials")
+                        SignInCard(
+                            pal = pal,
+                            isArabic = isAr,
+                            username = username,
+                            onUsernameChange = { username = it },
+                            password = password,
+                            onPasswordChange = { password = it },
+                            loginError = loginError,
+                            isLoading = isLoading,
+                            onSubmit = {
+                                scope.launch {
+                                    isLoading = true; loginError = null
+                                    val email = username.trim()
+                                    if (!email.contains("@")) {
+                                        loginError = tr("استخدم الإيميل الكامل (فيه @) بدل المعرّف المختصر", "Use your full email address instead of a short handle")
                                         isLoading = false
+                                        return@launch
                                     }
-                                },
-                                enabled = !isLoading,
-                                modifier = Modifier.fillMaxWidth().height(50.dp)
-                            ) { Text(if (isLoading) tr("جاري التحقق...", "Verifying...") else tr("تسجيل الدخول الآمن", "Secure Sign In")) }
-                        }
+                                    val signIn = authPasswordSignIn(email, password)
+                                    val json = signIn.second
+                                    if (signIn.first && json.has("access_token")) {
+                                        val tok = json.getString("access_token")
+                                        currentAdminId = json.optJSONObject("user")?.optString("id")
+                                        currentAdminName = email.substringBefore("@")
+                                        SessionStore.saveRefreshToken(context, json.optString("refresh_token", ""))
+                                        applyProfile(tok, currentAdminId)
+                                        accessToken = tok
+                                        loadAllData(tok)
+                                    } else loginError = tr("بيانات الدخول غير صحيحة", "Invalid credentials")
+                                    isLoading = false
+                                }
+                            }
+                        )
                     } else {
                         when (adminTab) {
                             5 -> {
