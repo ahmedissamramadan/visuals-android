@@ -8,6 +8,9 @@ import org.junit.Test
 
 class StringsTest {
 
+    // Brand names and technical formats the Arabic copy keeps on purpose.
+    private val allowedLatinNames = listOf("Artelligence", "WASL", "WebP")
+
     // %s is a placeholder, not a word: drop it before checking which letters a label uses.
     private fun wordsOnly(value: String) = value.replace(Regex("%[sd]"), "")
     private fun hasArabic(value: String) = wordsOnly(value).any { it.code in 0x0600..0x06FF }
@@ -26,16 +29,16 @@ class StringsTest {
     @Test
     fun arabicTextCarriesNoLatinLetters() {
         for (key in Str.entries) {
-            if (key.latinOk) continue // a product name the Arabic copy keeps on purpose
-            assertFalse("latin letters in ${key.name}: ${key.ar}", hasLatin(key.ar))
+            val withoutBrands = allowedLatinNames.fold(wordsOnly(key.ar)) { acc, brand -> acc.replace(brand, "") }
+            assertFalse("latin letters in ${key.name}: ${key.ar}", hasLatin(withoutBrands))
         }
     }
 
     @Test
-    fun latinExceptionsAreOnlyWhereDeclared() {
+    fun onlyTheAllowedNamesKeepLatinLetters() {
         for (key in Str.entries) {
-            if (!key.latinOk) continue
-            assertTrue("${key.name} is marked latinOk but has no latin letters", hasLatin(key.ar))
+            val latinWords = Regex("[A-Za-z][A-Za-z0-9]*").findAll(wordsOnly(key.ar)).map { it.value }.toList()
+            assertTrue("unexpected latin word in ${key.name}: $latinWords", latinWords.all { it in allowedLatinNames })
         }
     }
 
