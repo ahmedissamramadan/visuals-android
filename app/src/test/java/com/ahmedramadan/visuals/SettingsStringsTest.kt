@@ -8,7 +8,7 @@ class SettingsStringsTest {
 
     private fun fields(text: SettingsText): List<String> = listOf(
         text.title, text.languageSection, text.arabic, text.english,
-        text.themeSection, text.themeSystem, text.themeLight, text.themeDark,
+        text.themeSection, text.themeSystem, text.themeLight, text.themeDark, text.themeAcid, text.themeCobalt,
         text.notificationsSection, text.notificationsSwitch, text.notificationsHint,
         text.allowNotifications, text.accountSection, text.displayName, text.guest,
         text.signOut, text.moreOptions, text.close

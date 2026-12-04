@@ -4,7 +4,7 @@ import android.content.Context
 
 enum class AppLanguage { AR, EN }
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { SYSTEM, LIGHT, DARK, ACID, COBALT }
 
 /** User choices that must survive a restart: language, theme and the notification switch. */
 object SettingsStore {
@@ -26,6 +26,8 @@ object SettingsStore {
     fun themeMode(context: Context): ThemeMode = when (prefs(context).getString(KEY_THEME, "system")) {
         "light" -> ThemeMode.LIGHT
         "dark" -> ThemeMode.DARK
+        "acid" -> ThemeMode.ACID
+        "cobalt" -> ThemeMode.COBALT
         else -> ThemeMode.SYSTEM
     }
 
@@ -34,6 +36,8 @@ object SettingsStore {
             ThemeMode.LIGHT -> "light"
             ThemeMode.DARK -> "dark"
             ThemeMode.SYSTEM -> "system"
+            ThemeMode.ACID -> "acid"
+            ThemeMode.COBALT -> "cobalt"
         }
         prefs(context).edit().putString(KEY_THEME, raw).apply()
     }

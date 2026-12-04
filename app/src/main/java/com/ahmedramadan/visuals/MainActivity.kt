@@ -82,11 +82,17 @@ class MainActivity : ComponentActivity() {
             var themeMode by remember { mutableStateOf(SettingsStore.themeMode(appContext)) }
             val darkBySystem = isSystemInDarkTheme()
             val isDark = when (themeMode) {
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
+                ThemeMode.LIGHT, ThemeMode.COBALT -> false
+                ThemeMode.DARK, ThemeMode.ACID -> true
                 ThemeMode.SYSTEM -> darkBySystem
             }
-            val pal = if (isDark) ObsidianPalette else PaperPalette
+            val pal = when (themeMode) {
+                ThemeMode.LIGHT -> PaperPalette
+                ThemeMode.DARK -> ObsidianPalette
+                ThemeMode.ACID -> AcidPalette
+                ThemeMode.COBALT -> CobaltPalette
+                ThemeMode.SYSTEM -> if (darkBySystem) ObsidianPalette else PaperPalette
+            }
             val scheme = if (isDark) {
                 darkColorScheme(
                     background = pal.bg,

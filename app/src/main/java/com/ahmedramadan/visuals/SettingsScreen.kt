@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -88,7 +89,10 @@ internal fun SettingsScreen(
             }
 
             Section(pal, text.themeSection) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     FilterChip(
                         selected = themeMode == ThemeMode.SYSTEM,
                         onClick = { onThemeMode(ThemeMode.SYSTEM) },
@@ -103,6 +107,16 @@ internal fun SettingsScreen(
                         selected = themeMode == ThemeMode.DARK,
                         onClick = { onThemeMode(ThemeMode.DARK) },
                         label = { Text(text.themeDark) }
+                    )
+                    FilterChip(
+                        selected = themeMode == ThemeMode.ACID,
+                        onClick = { onThemeMode(ThemeMode.ACID) },
+                        label = { Text(text.themeAcid) }
+                    )
+                    FilterChip(
+                        selected = themeMode == ThemeMode.COBALT,
+                        onClick = { onThemeMode(ThemeMode.COBALT) },
+                        label = { Text(text.themeCobalt) }
                     )
                 }
             }
