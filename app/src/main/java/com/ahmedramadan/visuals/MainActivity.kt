@@ -1262,98 +1262,72 @@ fun ArtelligenceApp(
                             }
                             4 -> {
                                 // TAB 4: Mind Publisher, Inquiries Inbox & Audit Trail
-                                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    item {
-                                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr(Str.PUBLISH_LIVE_MIND_NOTE), fontWeight = FontWeight.Bold)
-                                            OutlinedTextField(value = newNoteAr, onValueChange = { newNoteAr = it }, label = { Text(tr(Str.ARABIC_TITLE)) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newNoteEn, onValueChange = { newNoteEn = it }, label = { Text(tr(Str.ENGLISH_TITLE)) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newNoteBodyAr, onValueChange = { newNoteBodyAr = it }, label = { Text(tr(Str.ARABIC_BODY)) }, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = newNoteBodyEn, onValueChange = { newNoteBodyEn = it }, label = { Text(tr(Str.ENGLISH_BODY)) }, modifier = Modifier.fillMaxWidth())
-                                            Button(onClick = {
-                                                val token = accessToken ?: return@Button
-                                                scope.launch {
-                                                    withContext(Dispatchers.IO) {
-                                                        val slug = "note-${System.currentTimeMillis()}"
-                                                        val body = JSONObject()
-                                                            .put("slug", slug).put("category", "now")
-                                                            .put("title_ar", newNoteAr.replace("\u2014", "-").trim())
-                                                            .put("title_en", newNoteEn.replace("\u2014", "-").trim())
-                                                            .put("body_ar", newNoteBodyAr.replace("\u2014", "-").trim())
-                                                            .put("body_en", newNoteBodyEn.replace("\u2014", "-").trim())
-                                                            .put("sort_order", 1)
-                                                        restPost("mind_notes", token, body.toString())
-                                                        logAdminAction(token, "publish_mind_note", "mind_note", slug)
-                                                        loadAllData(token)
-                                                    }
-                                                    newNoteAr = ""; newNoteEn = ""; newNoteBodyAr = ""; newNoteBodyEn = ""
+                                AdminInboxTab(
+                                    pal = pal,
+                                    language = language,
+                                    noteTitleAr = newNoteAr,
+                                    noteTitleEn = newNoteEn,
+                                    noteBodyAr = newNoteBodyAr,
+                                    noteBodyEn = newNoteBodyEn,
+                                    onNoteTitleAr = { newNoteAr = it },
+                                    onNoteTitleEn = { newNoteEn = it },
+                                    onNoteBodyAr = { newNoteBodyAr = it },
+                                    onNoteBodyEn = { newNoteBodyEn = it },
+                                    briefs = briefs,
+                                    inquiries = inquiries,
+                                    auditLogs = auditLogs,
+                                    onPublishNote = {
+                                        val token = accessToken
+                                        if (token != null) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    val slug = "note-${System.currentTimeMillis()}"
+                                                    val body = JSONObject()
+                                                        .put("slug", slug).put("category", "now")
+                                                        .put("title_ar", newNoteAr.replace("\u2014", "-").trim())
+                                                        .put("title_en", newNoteEn.replace("\u2014", "-").trim())
+                                                        .put("body_ar", newNoteBodyAr.replace("\u2014", "-").trim())
+                                                        .put("body_en", newNoteBodyEn.replace("\u2014", "-").trim())
+                                                        .put("sort_order", 1)
+                                                    restPost("mind_notes", token, body.toString())
+                                                    logAdminAction(token, "publish_mind_note", "mind_note", slug)
+                                                    loadAllData(token)
                                                 }
-                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.PUBLISH_NOTE)) }
-                                        }
-                                    }
-                                    item {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                            Text(tr(Str.STRATEGIC_BRIEFS, briefs.size), fontWeight = FontWeight.Bold)
-                                            OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/dashboard.html") }) {
-                                                Text(tr(Str.BRIEFS_WEB), fontSize = 11.sp)
+                                                newNoteAr = ""; newNoteEn = ""; newNoteBodyAr = ""; newNoteBodyEn = ""
                                             }
                                         }
-                                    }
-                                    items(briefs) { br ->
-                                        val nextBriefStatus = when (br.status) {
-                                            "new" -> "reviewing"
-                                            "reviewing" -> "contacted"
-                                            "contacted" -> "qualified"
-                                            "qualified" -> "archived"
-                                            else -> "new"
-                                        }
-                                        Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text("${br.company} - ${br.fullName}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                                Text("${br.email}${if (br.phone.isNotBlank()) " | ${br.phone}" else ""}", color = pal.muted, fontSize = 11.sp)
-                                                Text("${br.sector} | ${br.budget} | ${br.createdAt}", color = pal.muted, fontSize = 11.sp)
-                                                if (br.notes.isNotBlank()) Text(br.notes, fontSize = 12.sp)
+                                    },
+                                    onOpenBriefsDashboard = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/dashboard.html") },
+                                    onAdvanceBrief = { br ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val nextBriefStatus = when (br.status) {
+                                                "new" -> "reviewing"
+                                                "reviewing" -> "contacted"
+                                                "contacted" -> "qualified"
+                                                "qualified" -> "archived"
+                                                else -> "new"
                                             }
-                                            TextButton(onClick = {
-                                                val token = accessToken ?: return@TextButton
-                                                scope.launch {
-                                                    withContext(Dispatchers.IO) {
-                                                        restPatch("artelligence_client_briefs?id=eq.${br.id}", token, JSONObject().put("status", nextBriefStatus).toString())
-                                                        loadAllData(token)
-                                                    }
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("artelligence_client_briefs?id=eq.${br.id}", token, JSONObject().put("status", nextBriefStatus).toString())
+                                                    loadAllData(token)
                                                 }
-                                            }) { Text(br.status.uppercase(), fontSize = 11.sp) }
-                                        }
-                                    }
-                                    item { Text(tr(Str.DIRECT_INQUIRIES, inquiries.size), fontWeight = FontWeight.Bold) }
-                                    items(inquiries) { inq ->
-                                        Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text("${inq.senderName} (${inq.senderContact})", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                                Text(inq.message, color = pal.muted, fontSize = 12.sp)
                                             }
-                                            TextButton(onClick = {
-                                                val token = accessToken ?: return@TextButton
-                                                scope.launch {
-                                                    withContext(Dispatchers.IO) {
-                                                        restPatch("inquiries?id=eq.${inq.id}", token, JSONObject().put("is_resolved", !inq.isResolved).toString())
-                                                        loadAllData(token)
-                                                    }
+                                        }
+                                    },
+                                    onToggleInquiry = { inq ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("inquiries?id=eq.${inq.id}", token, JSONObject().put("is_resolved", !inq.isResolved).toString())
+                                                    loadAllData(token)
                                                 }
-                                            }) { Text(if (inq.isResolved) tr(Str.DONE) else tr(Str.RESOLVE)) }
-                                        }
-                                    }
-                                    item { Text(tr(Str.ADMIN_AUDIT_TRAIL, auditLogs.size), fontWeight = FontWeight.Bold) }
-                                    items(auditLogs) { log ->
-                                        Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(8.dp)).border(1.dp, pal.border, RoundedCornerShape(8.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text("${log.adminName} -> ${log.action}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                                Text("${log.targetType}: ${log.targetId}", color = pal.muted, fontSize = 11.sp)
                                             }
-                                            Text(log.createdAt, color = pal.muted, fontSize = 10.sp)
                                         }
                                     }
-                                }
+                                )
                             }
                         }
                     }
