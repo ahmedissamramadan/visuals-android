@@ -51,6 +51,14 @@ jobs:
             sleep 12
             adb shell dumpsys window | grep -E 'mCurrentFocus' || true
             adb exec-out screencap -p > shots/settings-en.png
+            adb shell am force-stop com.ahmedramadan.visuals
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang ar
+            sleep 12
+            adb exec-out screencap -p > shots/home-ar.png
+            adb shell am force-stop com.ahmedramadan.visuals
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang en
+            sleep 12
+            adb exec-out screencap -p > shots/home-en.png
             ls -l shots
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
