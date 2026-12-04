@@ -2,9 +2,13 @@ name: Settings Screenshots
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: ['main']
+    types: [labeled, synchronize]
 
 jobs:
   shots:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'screenshots')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
