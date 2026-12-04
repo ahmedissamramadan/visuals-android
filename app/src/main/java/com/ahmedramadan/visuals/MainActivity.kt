@@ -898,20 +898,14 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
 
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(colWorks) { w ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).clickable {
+                                WorkRow(
+                                    w = w,
+                                    pal = pal,
+                                    isArabic = isAr,
+                                    onClick = {
                                         if (showAdminScreen && accessToken != null) editingWork = w else viewingWork = w
-                                    }.padding(10.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    AsyncImage(model = w.thumbUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(pal.card))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(if (isAr) w.titleAr.ifBlank { w.titleEn } else w.titleEn.ifBlank { w.titleAr }, color = if (w.isPublished) pal.text else pal.muted, fontWeight = FontWeight.Medium)
-                                        Text("${w.origin.uppercase()} · ${w.qualityScore}%", color = pal.muted, fontSize = 11.sp)
                                     }
-                                    if (w.isFeatured) Text("★", color = pal.accent)
-                                }
+                                )
                             }
                         }
                     }

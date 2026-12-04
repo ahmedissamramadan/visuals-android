@@ -5,15 +5,21 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 
 // Small list cards used by the visual archive and the mind notes.
 
@@ -46,5 +52,21 @@ internal fun MindNoteCard(n: MindNoteItem, pal: ArtPalette, isArabic: Boolean) {
         Text(n.category.uppercase(), color = pal.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Text(if (isArabic) n.titleAr else n.titleEn, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Text(if (isArabic) n.bodyAr else n.bodyEn, color = pal.muted, fontSize = 13.sp)
+    }
+}
+
+@Composable
+internal fun WorkRow(w: WorkItem, pal: ArtPalette, isArabic: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).clickable { onClick() }.padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AsyncImage(model = w.thumbUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(pal.card))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(if (isArabic) w.titleAr.ifBlank { w.titleEn } else w.titleEn.ifBlank { w.titleAr }, color = if (w.isPublished) pal.text else pal.muted, fontWeight = FontWeight.Medium)
+            Text("${w.origin.uppercase()} · ${w.qualityScore}%", color = pal.muted, fontSize = 11.sp)
+        }
+        if (w.isFeatured) Text("★", color = pal.accent)
     }
 }
