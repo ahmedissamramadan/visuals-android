@@ -171,7 +171,6 @@ fun ArtelligenceApp(
     val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
         android.content.pm.PackageManager.PERMISSION_GRANTED
-    fun tr(ar: String, en: String) = if (isAr) ar else en
     fun tr(key: Str, vararg args: Any?) = key.text(if (isAr) AppLanguage.AR else AppLanguage.EN, *args)
 
     // Cloud Data

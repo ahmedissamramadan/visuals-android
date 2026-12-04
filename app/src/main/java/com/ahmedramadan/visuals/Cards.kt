@@ -31,7 +31,6 @@ internal fun CollectionCard(
     isArabic: Boolean,
     onOpen: () -> Unit
 ) {
-    fun tr(ar: String, en: String) = if (isArabic) ar else en
     fun tr(key: Str, vararg args: Any?) = key.text(if (isArabic) AppLanguage.AR else AppLanguage.EN, *args)
 
     Column(

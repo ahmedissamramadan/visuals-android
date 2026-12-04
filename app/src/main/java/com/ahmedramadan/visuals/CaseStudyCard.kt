@@ -32,7 +32,6 @@ internal fun CaseStudyCard(
     onOpenCollection: () -> Unit,
     onOpenUrl: (String) -> Unit
 ) {
-    fun tr(ar: String, en: String) = if (isArabic) ar else en
     fun tr(key: Str, vararg args: Any?) = key.text(if (isArabic) AppLanguage.AR else AppLanguage.EN, *args)
 
     val title = if (cs.isAnonymized) {
