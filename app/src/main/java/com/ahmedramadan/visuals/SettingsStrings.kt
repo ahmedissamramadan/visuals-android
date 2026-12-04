@@ -1,8 +1,8 @@
 package com.ahmedramadan.visuals
 
 /**
- * Every label the settings screen shows, in both languages. Kept as plain data so
- * the screen never mixes languages and so the wording can be unit tested.
+ * The labels the settings screen shows, picked from the shared [Str] catalogue so
+ * the screen never mixes languages and the wording stays unit tested.
  */
 internal data class SettingsText(
     val title: String,
@@ -29,51 +29,26 @@ internal data class SettingsText(
 
 internal object SettingsStrings {
 
-    private val ar = SettingsText(
-        title = "الإعدادات",
-        languageSection = "اللغة",
-        arabic = "العربية",
-        english = "الإنجليزية",
-        themeSection = "المظهر",
-        themeSystem = "حسب النظام",
-        themeLight = "فاتح",
-        themeDark = "غامق",
-        themeAcid = "حمضي",
-        themeCobalt = "كوبالت",
-        notificationsSection = "الإشعارات",
-        notificationsSwitch = "تنبيهات العملاء الجدد",
-        notificationsHint = "توصل حتى لو التطبيق مقفول.",
-        allowNotifications = "السماح بالإشعارات من النظام",
-        accountSection = "الحساب",
-        displayName = "اسم العرض",
-        guest = "غير مسجل",
-        signOut = "تسجيل الخروج",
-        moreOptions = "خيارات إضافية",
-        close = "إغلاق"
+    fun of(language: AppLanguage): SettingsText = SettingsText(
+        title = Str.SETTINGS_TITLE.text(language),
+        languageSection = Str.SETTINGS_LANGUAGE.text(language),
+        arabic = Str.SETTINGS_ARABIC.text(language),
+        english = Str.SETTINGS_ENGLISH.text(language),
+        themeSection = Str.SETTINGS_APPEARANCE.text(language),
+        themeSystem = Str.SETTINGS_THEME_SYSTEM.text(language),
+        themeLight = Str.SETTINGS_THEME_LIGHT.text(language),
+        themeDark = Str.SETTINGS_THEME_DARK.text(language),
+        themeAcid = Str.SETTINGS_THEME_ACID.text(language),
+        themeCobalt = Str.SETTINGS_THEME_COBALT.text(language),
+        notificationsSection = Str.SETTINGS_NOTIFICATIONS.text(language),
+        notificationsSwitch = Str.SETTINGS_ALERTS_SWITCH.text(language),
+        notificationsHint = Str.SETTINGS_ALERTS_HINT.text(language),
+        allowNotifications = Str.SETTINGS_ALLOW_NOTIFICATIONS.text(language),
+        accountSection = Str.SETTINGS_ACCOUNT.text(language),
+        displayName = Str.SETTINGS_DISPLAY_NAME.text(language),
+        guest = Str.SETTINGS_GUEST.text(language),
+        signOut = Str.SETTINGS_SIGN_OUT.text(language),
+        moreOptions = Str.SETTINGS_MORE_OPTIONS.text(language),
+        close = Str.SETTINGS_CLOSE.text(language)
     )
-
-    private val en = SettingsText(
-        title = "Settings",
-        languageSection = "Language",
-        arabic = "Arabic",
-        english = "English",
-        themeSection = "Appearance",
-        themeSystem = "System",
-        themeLight = "Light",
-        themeDark = "Dark",
-        themeAcid = "Acid",
-        themeCobalt = "Cobalt",
-        notificationsSection = "Notifications",
-        notificationsSwitch = "New client alerts",
-        notificationsHint = "Arrives even when the app is closed.",
-        allowNotifications = "Allow notifications in system settings",
-        accountSection = "Account",
-        displayName = "Display name",
-        guest = "Signed out",
-        signOut = "Sign out",
-        moreOptions = "More options",
-        close = "Close"
-    )
-
-    fun of(language: AppLanguage): SettingsText = if (language == AppLanguage.AR) ar else en
 }
