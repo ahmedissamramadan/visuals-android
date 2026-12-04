@@ -6,6 +6,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
 
 // Direct Supabase calls that the app makes outside the shared data load.
@@ -79,5 +80,57 @@ internal suspend fun restWrite(method: String, path: String, token: String?, bod
             "DELETE" -> builder.delete()
         }
         supabaseHttp.newCall(builder.build()).execute().close()
+    }
+}
+
+// --- auth ---
+
+// Returns (httpOk, body). The body is parsed the same way the screens used to parse it.
+internal suspend fun authPasswordSignIn(email: String, password: String): Pair<Boolean, JSONObject> {
+    val payload = JSONObject().put("email", email).put("password", password).toString()
+    return withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/auth/v1/token?grant_type=password")
+            .post(payload.toRequestBody(JSON_MEDIA))
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .build()
+        supabaseHttp.newCall(req).execute().use { resp ->
+            val json = JSONObject(resp.body?.string() ?: "{}")
+            resp.isSuccessful to json
+        }
+    }
+}
+
+internal suspend fun authRefresh(refreshToken: String): Pair<Boolean, JSONObject> {
+    val payload = JSONObject().put("refresh_token", refreshToken).toString()
+    return withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/auth/v1/token?grant_type=refresh_token")
+            .post(payload.toRequestBody(JSON_MEDIA))
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .build()
+        supabaseHttp.newCall(req).execute().use { resp ->
+            val json = JSONObject(resp.body?.string() ?: "{}")
+            resp.isSuccessful to json
+        }
+    }
+}
+
+internal suspend fun fetchProfile(token: String, userId: String): JSONObject? = withContext(Dispatchers.IO) {
+    try {
+        val req = Request.Builder()
+            .url("$SUPABASE_URL/rest/v1/profiles?select=display_name,role&id=eq.$userId&limit=1")
+            .addHeader("apikey", SUPABASE_ANON_KEY)
+            .addHeader("Authorization", "Bearer $token")
+            .build()
+        supabaseHttp.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) null
+            else {
+                val arr = JSONArray(resp.body?.string() ?: "[]")
+                if (arr.length() > 0) arr.getJSONObject(0) else null
+            }
+        }
+    } catch (_: Exception) {
+        null
     }
 }

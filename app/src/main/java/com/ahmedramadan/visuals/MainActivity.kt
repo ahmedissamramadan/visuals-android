@@ -337,60 +337,33 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
 
     suspend fun applyProfile(token: String, userId: String?) {
         if (userId.isNullOrBlank()) return
-        withContext(Dispatchers.IO) {
-            try {
-                val req = Request.Builder()
-                    .url("$SUPABASE_URL/rest/v1/profiles?select=display_name,role&id=eq.$userId&limit=1")
-                    .addHeader("apikey", SUPABASE_ANON_KEY)
-                    .addHeader("Authorization", "Bearer $token")
-                    .build()
-                client.newCall(req).execute().use { resp ->
-                    if (resp.isSuccessful) {
-                        val arr = JSONArray(resp.body?.string() ?: "[]")
-                        if (arr.length() > 0) {
-                            val name = arr.getJSONObject(0).optString("display_name", "")
-                            if (name.isNotBlank()) currentAdminName = name
-                        }
-                    }
-                }
-            } catch (_: Exception) {
-            }
-        }
+        val row = fetchProfile(token, userId) ?: return
+        val name = row.optString("display_name", "")
+        if (name.isNotBlank()) currentAdminName = name
     }
 
     suspend fun restoreSession(): Boolean {
         if (accessToken != null) return true
         val refreshToken = SessionStore.readRefreshToken(context) ?: return false
-        return withContext(Dispatchers.IO) {
-            try {
-                val payload = JSONObject().put("refresh_token", refreshToken).toString()
-                val req = Request.Builder()
-                    .url("$SUPABASE_URL/auth/v1/token?grant_type=refresh_token")
-                    .post(payload.toRequestBody("application/json".toMediaType()))
-                    .addHeader("apikey", SUPABASE_ANON_KEY)
-                    .build()
-                client.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) {
-                        SessionStore.clear(context)
-                        false
-                    } else {
-                        val json = JSONObject(resp.body?.string() ?: "{}")
-                        val token = json.optString("access_token", "")
-                        if (token.isBlank()) {
-                            SessionStore.clear(context)
-                            false
-                        } else {
-                            accessToken = token
-                            currentAdminId = json.optJSONObject("user")?.optString("id")
-                            SessionStore.saveRefreshToken(context, json.optString("refresh_token", refreshToken))
-                            true
-                        }
-                    }
-                }
-            } catch (_: Exception) {
-                false
-            }
+        val result = try {
+            authRefresh(refreshToken)
+        } catch (_: Exception) {
+            false to JSONObject()
         }
+        if (!result.first) {
+            SessionStore.clear(context)
+            return false
+        }
+        val json = result.second
+        val token = json.optString("access_token", "")
+        if (token.isBlank()) {
+            SessionStore.clear(context)
+            return false
+        }
+        accessToken = token
+        currentAdminId = json.optJSONObject("user")?.optString("id")
+        SessionStore.saveRefreshToken(context, json.optString("refresh_token", refreshToken))
+        return true
     }
 
     suspend fun loadAllData(token: String? = accessToken) {
@@ -1008,22 +981,17 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                             isLoading = false
                                             return@launch
                                         }
-                                        val payload = JSONObject().put("email", email).put("password", password).toString()
-                                        withContext(Dispatchers.IO) {
-                                            val req = Request.Builder().url("$SUPABASE_URL/auth/v1/token?grant_type=password").post(payload.toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).build()
-                                            client.newCall(req).execute().use { resp ->
-                                                val json = JSONObject(resp.body?.string() ?: "{}")
-                                                if (resp.isSuccessful && json.has("access_token")) {
-                                                    val tok = json.getString("access_token")
-                                                    currentAdminId = json.optJSONObject("user")?.optString("id")
-                                                    currentAdminName = email.substringBefore("@")
-                                                    SessionStore.saveRefreshToken(context, json.optString("refresh_token", ""))
-                                                    applyProfile(tok, currentAdminId)
-                                                    accessToken = tok
-                                                    loadAllData(tok)
-                                                } else loginError = tr("بيانات الدخول غير صحيحة", "Invalid credentials")
-                                            }
-                                        }
+                                        val signIn = authPasswordSignIn(email, password)
+                                        val json = signIn.second
+                                        if (signIn.first && json.has("access_token")) {
+                                            val tok = json.getString("access_token")
+                                            currentAdminId = json.optJSONObject("user")?.optString("id")
+                                            currentAdminName = email.substringBefore("@")
+                                            SessionStore.saveRefreshToken(context, json.optString("refresh_token", ""))
+                                            applyProfile(tok, currentAdminId)
+                                            accessToken = tok
+                                            loadAllData(tok)
+                                        } else loginError = tr("بيانات الدخول غير صحيحة", "Invalid credentials")
                                         isLoading = false
                                     }
                                 },
