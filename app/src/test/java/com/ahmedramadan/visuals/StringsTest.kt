@@ -24,7 +24,16 @@ class StringsTest {
     @Test
     fun arabicTextCarriesNoLatinLetters() {
         for (key in Str.entries) {
+            if (key.latinOk) continue // a product name the Arabic copy keeps on purpose
             assertFalse("latin letters in ${key.name}: ${key.ar}", hasLatin(key.ar))
+        }
+    }
+
+    @Test
+    fun latinExceptionsAreOnlyWhereDeclared() {
+        for (key in Str.entries) {
+            if (!key.latinOk) continue
+            assertTrue("${key.name} is marked latinOk but has no latin letters", hasLatin(key.ar))
         }
     }
 

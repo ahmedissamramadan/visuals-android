@@ -32,13 +32,14 @@ internal fun CollectionCard(
     onOpen: () -> Unit
 ) {
     fun tr(ar: String, en: String) = if (isArabic) ar else en
+    fun tr(key: Str, vararg args: Any?) = key.text(if (isArabic) AppLanguage.AR else AppLanguage.EN, *args)
 
     Column(
         modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).clickable { onOpen() }.padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(if (isArabic) c.titleAr else c.titleEn, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text("${if (isArabic) c.mediumAr else c.mediumEn} · $worksCount ${tr("عمل", "works")}", color = pal.muted, fontSize = 11.sp)
+        Text("${if (isArabic) c.mediumAr else c.mediumEn} · $worksCount ${tr(Str.WORKS)}", color = pal.muted, fontSize = 11.sp)
         Text(if (isArabic) c.descAr else c.descEn, color = pal.muted, fontSize = 12.sp, maxLines = 2)
     }
 }
