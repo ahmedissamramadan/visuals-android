@@ -1594,50 +1594,13 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                 if (proofSubTab == 0) {
                                     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                         items(caseStudies) { cs ->
-                                            val title = if (cs.isAnonymized) {
-                                                if (isAr) cs.anonTitleAr.ifBlank { cs.titleAr } else cs.anonTitleEn.ifBlank { cs.titleEn }
-                                            } else {
-                                                if (isAr) cs.titleAr else cs.titleEn
-                                            }
-                                            val isWasl = cs.slug == "wasl-network"
-                                            val badgeLabel = caseStudyBadge(cs, isAr)
-                                            val cardBorder = if (isWasl) Color(0xFF6C4EF8) else pal.border
-                                            Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.5.dp, cardBorder, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                if (cs.coverUrl.isNotBlank() && !isWasl) {
-                                                    AsyncImage(model = cs.coverUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(145.dp).clip(RoundedCornerShape(10.dp)))
-                                                }
-                                                Text(
-                                                    "${if (isAr) cs.sectorAr else cs.sectorEn} · $badgeLabel",
-                                                    color = if (isWasl) Color(0xFF6C4EF8) else pal.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold
-                                                )
-                                                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                                Text("${tr("التحدي:", "Problem:")} ${if (isAr) cs.problemAr else cs.problemEn}", fontSize = 14.sp, color = pal.muted, lineHeight = 22.sp)
-                                                Text("${tr("ما بنيناه:", "What we built:")} ${if (isAr) cs.solutionAr else cs.solutionEn}", fontSize = 14.sp, color = pal.muted, lineHeight = 22.sp)
-                                                Text(
-                                                    caseStudyOutcomeLine(cs, isAr),
-                                                    fontSize = 14.sp, color = pal.text, lineHeight = 22.sp
-                                                )
-                                                if (isWasl) {
-                                                    Text(tr("الهوية البصرية: تسنيم إبراهيم", "Brand identity by Tasneem Ibrahim"), fontSize = 12.sp, color = pal.muted)
-                                                }
-                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    if (cs.collectionSlug.isNotBlank() && !cs.isAnonymized) {
-                                                        Button(onClick = { viewingCollection = collections.find { it.slug == cs.collectionSlug } }) {
-                                                            Text(tr("معاينة الأصول", "View Assets"), fontSize = 13.sp)
-                                                        }
-                                                    }
-                                                    if (cs.externalUrl.isNotBlank()) {
-                                                        if (isWasl) {
-                                                            Button(
-                                                                onClick = { openUrl(cs.externalUrl) },
-                                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC8F05A), contentColor = Color(0xFF202020))
-                                                            ) { Text(tr("زيارة المنصة ↗", "Open Live ↗"), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                                                        } else {
-                                                            OutlinedButton(onClick = { openUrl(cs.externalUrl) }) { Text(tr("فتح المنصة ↗", "Open Live ↗"), fontSize = 13.sp) }
-                                                        }
-                                                    }
-                                                }
-                                            }
+                                            CaseStudyCard(
+                                                cs = cs,
+                                                pal = pal,
+                                                isArabic = isAr,
+                                                onOpenCollection = { viewingCollection = collections.find { it.slug == cs.collectionSlug } },
+                                                onOpenUrl = { openUrl(it) }
+                                            )
                                         }
                                     }
                                 } else {
