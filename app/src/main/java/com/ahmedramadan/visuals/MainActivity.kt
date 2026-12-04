@@ -1610,15 +1610,13 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                             if (catCols.isNotEmpty()) {
                                                 item { Text(header, fontWeight = FontWeight.Bold, color = pal.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
                                                 items(catCols) { c ->
-                                                    val cnt = works.count { it.collectionId == c.id && (c.slug != "photography" || it.isCurated) }
-                                                    Column(
-                                                        modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).clickable { viewingCollection = c }.padding(14.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                                    ) {
-                                                        Text(if (isAr) c.titleAr else c.titleEn, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                                        Text("${if (isAr) c.mediumAr else c.mediumEn} · $cnt ${tr("عمل", "works")}", color = pal.muted, fontSize = 11.sp)
-                                                        Text(if (isAr) c.descAr else c.descEn, color = pal.muted, fontSize = 12.sp, maxLines = 2)
-                                                    }
+                                                    CollectionCard(
+                                                        c = c,
+                                                        worksCount = works.count { it.collectionId == c.id && (c.slug != "photography" || it.isCurated) },
+                                                        pal = pal,
+                                                        isArabic = isAr,
+                                                        onOpen = { viewingCollection = c }
+                                                    )
                                                 }
                                             }
                                         }
@@ -1638,11 +1636,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                     0 -> {
                                         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                             items(mindNotes) { n ->
-                                                Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    Text(n.category.uppercase(), color = pal.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                                    Text(if (isAr) n.titleAr else n.titleEn, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                                    Text(if (isAr) n.bodyAr else n.bodyEn, color = pal.muted, fontSize = 13.sp)
-                                                }
+                                                MindNoteCard(n = n, pal = pal, isArabic = isAr)
                                             }
                                         }
                                     }
