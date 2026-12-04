@@ -977,8 +977,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                             }
                             0 -> {
                                 // TAB 0: Honest Mini-CRM & Teardown Queue
-                                val signedEgp = crmDeals.filter { it.isSigned }.sumOf { it.signedAmountEgp }.toLong()
-                                val signedUsd = crmDeals.filter { it.isSigned }.sumOf { it.signedMrrUsd }.toLong()
+                                val totals = crmTotals(crmDeals)
                                 val stages = listOf("queued", "teardown_sent", "followup_day3", "followup_day7", "call_15m_booked", "proposal_sent", "signed", "paused")
 
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -990,8 +989,8 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                     }
                                     item {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            StatCard(pal, tr("عقود موقعة (مصر)", "Signed EGP"), "$signedEgp EGP", Modifier.weight(1f))
-                                            StatCard(pal, tr("MRR موقّع (USD)", "Signed MRR"), "$$signedUsd", Modifier.weight(1f))
+                                            StatCard(pal, tr("عقود موقعة (مصر)", "Signed EGP"), "${totals.signedEgp} EGP", Modifier.weight(1f))
+                                            StatCard(pal, tr("MRR موقّع (USD)", "Signed MRR"), "$${totals.signedUsd}", Modifier.weight(1f))
                                         }
                                     }
                                     if (teardownReqs.isNotEmpty()) {
@@ -1606,12 +1605,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 if (isAr) cs.titleAr else cs.titleEn
                                             }
                                             val isWasl = cs.slug == "wasl-network"
-                                            val badgeLabel = when {
-                                                cs.isIllustrative -> tr("سيناريو توضيحي", "Illustrative")
-                                                cs.isAnonymized -> tr("عمل لعميل · بدون ذكر الاسم", "Client Work · Anonymized")
-                                                cs.slug == "khem-brand" || cs.slug == "nafees-system" -> tr("تجربة من الاستوديو", "Studio Exploration")
-                                                else -> tr("منشور · متاح للعامة", "Live · Public")
-                                            }
+                                            val badgeLabel = caseStudyBadge(cs, isAr)
                                             val cardBorder = if (isWasl) Color(0xFF6C4EF8) else pal.border
                                             Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.5.dp, cardBorder, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 if (cs.coverUrl.isNotBlank() && !isWasl) {
@@ -1625,8 +1619,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                 Text("${tr("التحدي:", "Problem:")} ${if (isAr) cs.problemAr else cs.problemEn}", fontSize = 14.sp, color = pal.muted, lineHeight = 22.sp)
                                                 Text("${tr("ما بنيناه:", "What we built:")} ${if (isAr) cs.solutionAr else cs.solutionEn}", fontSize = 14.sp, color = pal.muted, lineHeight = 22.sp)
                                                 Text(
-                                                    if (isWasl) tr("النتيجة: 120+ مؤسس معتمد، 21 شركة ناشئة، 140+ مستثمر وصندوق", "Outcome: 120+ approved founders, 21 startups, 140+ VCs & angels")
-                                                    else "${if (cs.isIllustrative || cs.slug == "khem-brand" || cs.slug == "nafees-system") tr("ما يوضحه:", "What it demonstrates:") else tr("النتيجة:", "Outcome:")} ${if (isAr) cs.outcomeAr else cs.outcomeEn}",
+                                                    caseStudyOutcomeLine(cs, isAr),
                                                     fontSize = 14.sp, color = pal.text, lineHeight = 22.sp
                                                 )
                                                 if (isWasl) {
