@@ -442,16 +442,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 val colFilter = if (token != null) "" else "&is_published=eq.true"
                 val colArr = getJson("collections?select=id,slug,category,title_en,title_ar,description_en,description_ar,medium_en,medium_ar,is_published$colFilter&order=sort_order", "collections")
                 val cList = mutableListOf<CollectionItem>()
-                for (i in 0 until colArr.length()) {
-                    val o = colArr.getJSONObject(i)
-                    cList.add(CollectionItem(
-                        o.getString("id"), o.getString("slug"), o.optString("category", "personal"),
-                        o.getString("title_en"), o.getString("title_ar"),
-                        o.optString("description_en", ""), o.optString("description_ar", ""),
-                        o.optString("medium_en", ""), o.optString("medium_ar", ""),
-                        o.optBoolean("is_published", true)
-                    ))
-                }
+                for (i in 0 until colArr.length()) { cList.add(parseCollection(colArr.getJSONObject(i))) }
                 collections = cList
                 viewingCollection?.let { vc -> viewingCollection = cList.find { it.id == vc.id } }
 
@@ -461,20 +452,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 var offset = 0
                 while (true) {
                     val workArr = getJson("works?select=id,slug,title_en,title_ar,origin,chapter,collection_id,image_urls,is_published,is_featured,is_curated,quality_score$workFilter&order=sort_order.asc,id.asc&limit=$pageSize&offset=$offset", "works_$offset")
-                    for (i in 0 until workArr.length()) {
-                        val o = workArr.getJSONObject(i)
-                        val imgs = o.optJSONObject("image_urls")
-                        val thumb = imgs?.optString("480")?.ifBlank { imgs.optString("1200", "") } ?: ""
-                        val full = imgs?.optString("1200")?.ifBlank { thumb } ?: thumb
-                        wList.add(WorkItem(
-                            o.getString("id"), o.getString("slug"),
-                            o.optString("title_en", ""), o.optString("title_ar", ""),
-                            o.getString("origin"), o.optString("chapter", ""),
-                            o.getString("collection_id"), thumb, full,
-                            o.optBoolean("is_published", true), o.optBoolean("is_featured", false),
-                            o.optBoolean("is_curated", true), o.optInt("quality_score", 85)
-                        ))
-                    }
+                    for (i in 0 until workArr.length()) { wList.add(parseWork(workArr.getJSONObject(i))) }
                     if (workArr.length() < pageSize || offset > 5000) break
                     offset += pageSize
                 }
@@ -484,159 +462,60 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 val csFilter = if (token != null) "" else "&is_published=eq.true"
                 val csArr = getJson("case_studies?select=*$csFilter&order=sort_order", "case_studies")
                 val csList = mutableListOf<CaseStudyItem>()
-                for (i in 0 until csArr.length()) {
-                    val o = csArr.getJSONObject(i)
-                    csList.add(CaseStudyItem(
-                        o.getString("id"), o.getString("slug"),
-                        o.getString("title_ar"), o.getString("title_en"),
-                        o.optString("anon_title_ar", ""), o.optString("anon_title_en", ""),
-                        o.optBoolean("is_anonymized", false), o.optBoolean("is_illustrative", false),
-                        o.optBoolean("is_published", true),
-                        o.getString("sector_ar"), o.getString("sector_en"),
-                        o.getString("problem_ar"), o.getString("problem_en"),
-                        o.getString("solution_ar"), o.getString("solution_en"),
-                        o.getString("outcome_ar"), o.getString("outcome_en"),
-                        jsonArrayToStringList(o.optJSONArray("deliverables_ar")),
-                        jsonArrayToStringList(o.optJSONArray("deliverables_en")),
-                        o.optString("evidence_note_ar", ""), o.optString("evidence_note_en", ""),
-                        o.optString("collection_slug", ""), o.optString("external_url", ""), o.optString("cover_url", "")
-                    ))
-                }
+                for (i in 0 until csArr.length()) { csList.add(parseCaseStudy(csArr.getJSONObject(i))) }
                 caseStudies = csList
 
                 val offArr = getJson("services_offers?select=*&is_active=eq.true&order=step_order", "services_offers")
                 val offList = mutableListOf<ServiceOfferItem>()
-                for (i in 0 until offArr.length()) {
-                    val o = offArr.getJSONObject(i)
-                    offList.add(ServiceOfferItem(
-                        o.getString("id"), o.getString("slug"),
-                        o.optString("badge_ar", ""), o.optString("badge_en", ""),
-                        o.getString("title_ar"), o.getString("title_en"),
-                        o.optString("subtitle_ar", ""), o.optString("subtitle_en", ""),
-                        o.optString("price_egp_label", ""), o.optString("price_usd_label", ""),
-                        jsonArrayToStringList(o.optJSONArray("deliverables_ar")),
-                        jsonArrayToStringList(o.optJSONArray("deliverables_en"))
-                    ))
-                }
+                for (i in 0 until offArr.length()) { offList.add(parseOffer(offArr.getJSONObject(i))) }
                 offers = offList
 
                 val prodArr = getJson("digital_products?select=*&is_published=eq.true&order=sort_order", "digital_products")
                 val prodList = mutableListOf<DigitalProductItem>()
-                for (i in 0 until prodArr.length()) {
-                    val o = prodArr.getJSONObject(i)
-                    prodList.add(DigitalProductItem(
-                        o.getString("id"), o.getString("slug"),
-                        o.getString("title_ar"), o.getString("title_en"),
-                        o.getString("description_ar"), o.getString("description_en"),
-                        o.optString("stats_badge_ar", ""), o.optString("stats_badge_en", ""),
-                        o.optString("live_url", "")
-                    ))
-                }
+                for (i in 0 until prodArr.length()) { prodList.add(parseProduct(prodArr.getJSONObject(i))) }
                 products = prodList
 
                 val mnArr = getJson("mind_notes?select=*&is_published=eq.true&order=sort_order", "mind_notes")
                 val mnList = mutableListOf<MindNoteItem>()
-                for (i in 0 until mnArr.length()) {
-                    val o = mnArr.getJSONObject(i)
-                    mnList.add(MindNoteItem(
-                        o.getString("id"), o.getString("slug"), o.getString("category"),
-                        o.getString("title_ar"), o.getString("title_en"),
-                        o.getString("body_ar"), o.getString("body_en")
-                    ))
-                }
+                for (i in 0 until mnArr.length()) { mnList.add(parseMindNote(mnArr.getJSONObject(i))) }
                 mindNotes = mnList
 
                 if (token != null) {
                     val crmArr = getJson("crm_deals?select=*&order=created_at.desc", "crm_deals")
                     val crmList = mutableListOf<CrmDealItem>()
-                    for (i in 0 until crmArr.length()) {
-                        val o = crmArr.getJSONObject(i)
-                        crmList.add(CrmDealItem(
-                            o.getString("id"), o.getString("company_name"),
-                            o.optString("decision_maker", ""), o.optString("sector", "factories"),
-                            o.optString("stage", "queued"), o.optString("next_action_ar", ""),
-                            o.optDouble("proposed_egp", 40000.0),
-                            o.optDouble("signed_amount_egp", 0.0),
-                            o.optDouble("signed_mrr_usd", 0.0),
-                            o.optBoolean("is_signed", false)
-                        ))
-                    }
+                    for (i in 0 until crmArr.length()) { crmList.add(parseCrmDeal(crmArr.getJSONObject(i))) }
                     crmDeals = crmList
 
                     val tdArr = getJson("teardown_requests?select=*&order=created_at.desc", "teardown_requests")
                     val tdList = mutableListOf<TeardownReqItem>()
-                    for (i in 0 until tdArr.length()) {
-                        val o = tdArr.getJSONObject(i)
-                        tdList.add(TeardownReqItem(
-                            o.getString("id"), o.getString("sender_name"),
-                            o.optString("company_name", ""), o.getString("account_or_site_url"),
-                            o.optString("sales_model", "b2b"), o.optString("primary_channel", "whatsapp"),
-                            o.getString("contact_info"), o.optString("status", "new")
-                        ))
-                    }
+                    for (i in 0 until tdArr.length()) { tdList.add(parseTeardownReq(tdArr.getJSONObject(i))) }
                     teardownReqs = tdList
 
                     val cpArr = getJson("content_pipeline?select=*&order=created_at.desc", "content_pipeline")
                     val cpList = mutableListOf<ContentItem>()
-                    for (i in 0 until cpArr.length()) {
-                        val o = cpArr.getJSONObject(i)
-                        cpList.add(ContentItem(
-                            o.getString("id"), o.getString("title_ar"),
-                            o.optString("hook_ar", ""), o.optString("source_proof", ""),
-                            o.optInt("current_gate", 1), o.optString("status", "draft")
-                        ))
-                    }
+                    for (i in 0 until cpArr.length()) { cpList.add(parseContentItem(cpArr.getJSONObject(i))) }
                     contentItems = cpList
 
                     val comArr = getJson("comments?select=id,body,is_hidden,profiles(display_name),works(title_en)&order=created_at.desc&limit=40", "comments")
                     val comList = mutableListOf<CommentItem>()
-                    for (i in 0 until comArr.length()) {
-                        val o = comArr.getJSONObject(i)
-                        comList.add(CommentItem(
-                            o.getString("id"), o.getString("body"), o.getBoolean("is_hidden"),
-                            o.optJSONObject("profiles")?.optString("display_name") ?: "Visitor",
-                            o.optJSONObject("works")?.optString("title_en") ?: ""
-                        ))
-                    }
+                    for (i in 0 until comArr.length()) { comList.add(parseComment(comArr.getJSONObject(i))) }
                     comments = comList
 
                     val inqArr = getJson("inquiries?select=*&order=created_at.desc&limit=30", "inquiries")
                     val inqList = mutableListOf<InquiryItem>()
-                    for (i in 0 until inqArr.length()) {
-                        val o = inqArr.getJSONObject(i)
-                        inqList.add(InquiryItem(
-                            o.getString("id"), o.getString("sender_name"), o.getString("sender_contact"),
-                            o.getString("message"), o.optBoolean("is_resolved", false),
-                            o.optString("created_at", "").take(16).replace("T", " ")
-                        ))
-                    }
+                    for (i in 0 until inqArr.length()) { inqList.add(parseInquiry(inqArr.getJSONObject(i))) }
                     inquiries = inqList
 
                     try {
                         val brArr = getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30", "client_briefs")
                         val brList = mutableListOf<BriefItem>()
-                        for (i in 0 until brArr.length()) {
-                            val o = brArr.getJSONObject(i)
-                            brList.add(BriefItem(
-                                o.getString("id"), o.optString("full_name", "-"), o.optString("company", "-"),
-                                o.optString("email", "-"), o.optString("phone", ""), o.optString("sector", "-"),
-                                o.optString("budget", "-"), o.optString("status", "new"), o.optString("notes", ""),
-                                o.optString("created_at", "").take(16).replace("T", " ")
-                            ))
-                        }
+                        for (i in 0 until brArr.length()) { brList.add(parseBrief(brArr.getJSONObject(i))) }
                         briefs = brList
                     } catch (_: Exception) {}
 
                     val logArr = getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25", "audit_logs")
                     val lList = mutableListOf<AuditLogItem>()
-                    for (i in 0 until logArr.length()) {
-                        val o = logArr.getJSONObject(i)
-                        lList.add(AuditLogItem(
-                            o.getString("id"), o.getString("admin_name"), o.getString("action"),
-                            o.getString("target_type"), o.getString("target_id"),
-                            o.optString("created_at", "").take(16).replace("T", " ")
-                        ))
-                    }
+                    for (i in 0 until logArr.length()) { lList.add(parseAuditLog(logArr.getJSONObject(i))) }
                     auditLogs = lList
                 }
                 offlineMode = usedCache
