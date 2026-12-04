@@ -313,6 +313,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     }
 
     fun signOut() {
+        accessToken?.let { DeviceTokens.unregister(context, it) }
         accessToken = null
         currentAdminId = null
         currentAdminName = "admin"
@@ -347,6 +348,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
         accessToken = token
         currentAdminId = json.optJSONObject("user")?.optString("id")
         SessionStore.saveRefreshToken(context, json.optString("refresh_token", refreshToken))
+        DeviceTokens.registerCurrent(context, token)
         return true
     }
 
@@ -939,6 +941,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                         SessionStore.saveRefreshToken(context, json.optString("refresh_token", ""))
                                         applyProfile(tok, currentAdminId)
                                         accessToken = tok
+                                        DeviceTokens.registerCurrent(context, tok)
                                         loadAllData(tok)
                                     } else loginError = tr("بيانات الدخول غير صحيحة", "Invalid credentials")
                                     isLoading = false

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "935439307739",
+    "project_id": "visuals-app-68ba7",
+    "storage_bucket": ""
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:935439307739:android:e64f32bee62242210a4dfe",
+        "android_client_info": {
+          "package_name": "com.ahmedramadan.visuals"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQpTDQO83KoczN_MSb0iUX_teSYcYDhJM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
