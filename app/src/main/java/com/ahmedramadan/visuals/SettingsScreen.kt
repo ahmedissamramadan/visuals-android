@@ -63,13 +63,8 @@ internal fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text.title, color = pal.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                IconButton(onClick = onClose) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_art_settings),
-                        contentDescription = text.close,
-                        tint = pal.muted,
-                        modifier = Modifier.size(20.dp)
-                    )
+                TextButton(onClick = onClose) {
+                    Text("✕", color = pal.muted, fontSize = 18.sp)
                 }
             }
 
