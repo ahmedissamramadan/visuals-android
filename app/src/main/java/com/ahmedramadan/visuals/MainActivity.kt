@@ -318,20 +318,6 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
         } catch (_: Exception) {}
     }
 
-    suspend fun notifyLeadEdge(kind: String, payload: JSONObject) {
-        withContext(Dispatchers.IO) {
-            try {
-                val body = JSONObject().put("kind", kind).put("payload", payload).toString()
-                val req = Request.Builder()
-                    .url("$SUPABASE_URL/functions/v1/notify-lead")
-                    .post(body.toRequestBody("application/json".toMediaType()))
-                    .addHeader("apikey", SUPABASE_ANON_KEY)
-                    .addHeader("Authorization", "Bearer $SUPABASE_ANON_KEY")
-                    .build()
-                client.newCall(req).execute().close()
-            } catch (_: Exception) {}
-        }
-    }
 
     fun startChallenge(pool: List<WorkItem>) {
         val cams = pool.filter { it.isPublished && it.origin == "camera" }.shuffled().take(5)
@@ -528,25 +514,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
 
     suspend fun logAdminAction(token: String, action: String, targetType: String, targetId: String, details: JSONObject = JSONObject()) {
         val adminId = currentAdminId ?: return
-        withContext(Dispatchers.IO) {
-            try {
-                val body = JSONObject().apply {
-                    put("admin_id", adminId)
-                    put("admin_name", currentAdminName)
-                    put("action", action)
-                    put("target_type", targetType)
-                    put("target_id", targetId)
-                    put("details", details)
-                }
-                val req = Request.Builder()
-                    .url("$SUPABASE_URL/rest/v1/admin_audit_logs")
-                    .post(body.toString().toRequestBody("application/json".toMediaType()))
-                    .addHeader("apikey", SUPABASE_ANON_KEY)
-                    .addHeader("Authorization", "Bearer $token")
-                    .build()
-                client.newCall(req).execute().close()
-            } catch (_: Exception) {}
-        }
+        postAuditLog(token, adminId, currentAdminName, action, targetType, targetId, details)
     }
 
     LaunchedEffect(Unit) {
@@ -1702,7 +1670,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                         val req = Request.Builder().url("$SUPABASE_URL/rest/v1/teardown_requests").post(payload.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).build()
                                                         client.newCall(req).execute().close()
                                                     }
-                                                    notifyLeadEdge("teardown_request", payload)
+                                                    notifyLead("teardown_request", payload)
                                                     tdName = ""; tdCompany = ""; tdUrl = ""; tdContact = ""
                                                     tdFeedback = tr("تم استلام طلبك بنجاح! سأسجل لك فيديو التشريح خلال 24 ساعة.", "Teardown request received! Sending your 2-min audit within 24h.")
                                                 }
@@ -1966,7 +1934,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                             val req = Request.Builder().url("$SUPABASE_URL/rest/v1/inquiries").post(payload.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).build()
                                                             client.newCall(req).execute().close()
                                                         }
-                                                        notifyLeadEdge("direct_inquiry", payload)
+                                                        notifyLead("direct_inquiry", payload)
                                                         inqName = ""; inqContact = ""; inqMsg = ""
                                                         inqStatus = tr("تم استلام رسالتك بنجاح!", "Brief received successfully!")
                                                     }
