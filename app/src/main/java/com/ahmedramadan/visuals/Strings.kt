@@ -226,7 +226,24 @@ internal enum class Str(val ar: String, val en: String, val latinOk: Boolean = f
     WHATSAPP_OR_EMAIL_2("رقم الواتساب أو البريد", "WhatsApp or Email"),
     MESSAGE("تفاصيل رسالتك", "Message"),
     BRIEF_RECEIVED_SUCCESSFULLY("تم استلام رسالتك بنجاح!", "Brief received successfully!"),
-    SEND_DIRECT_MESSAGE("إرسال الرسالة", "Send Direct Message");
+    SEND_DIRECT_MESSAGE("إرسال الرسالة", "Send Direct Message"),
+    UPLOADING_PROGRESS("جاري رفع %s/%s...", "Uploading %s/%s..."),
+    UPLOADED_WORKS("تم رفع %s عمل بنجاح!", "Uploaded %s work(s)!"),
+    LATEST_RELEASE("أحدث إصدار متاح: %s", "Latest release: %s"),
+    CHECK_FAILED("تعذر فحص التحديثات (%s)", "Check failed (%s)"),
+    UPDATE_AVAILABLE_TAP("تحديث جديد متاح (v%s) - اضغط للتثبيت المباشر", "Update v%s available - Tap to install"),
+    FULL_ARCHIVE("عرض الأرشيف الكامل (%s)", "Full Archive (%s)"),
+    MINI_CRM_AND_TEARDOWNS("الـ Mini-CRM وماكينة التشريح (%s)", "Mini-CRM & Teardowns (%s)", latinOk = true),
+    INBOUND_TEARDOWN_REQUESTS("طلبات فيديو التشريح الواردة (%s)", "Inbound 2-Min Teardown Requests (%s)"),
+    COLLECTIONS_GOVERNANCE("إدارة المجموعات البصرية (%s)", "Collections Governance (%s)"),
+    STRATEGIC_BRIEFS("البريفات الاستراتيجية (%s)", "Strategic Briefs (%s)"),
+    DIRECT_INQUIRIES("الرسائل الواردة (%s)", "Direct Inquiries (%s)"),
+    ADMIN_AUDIT_TRAIL("سجل التدقيق الإداري (%s)", "Admin Audit Trail (%s)"),
+    WEEKLY_DELAYED_INQUIRIES("استفسارات أسبوعية متأخرة ليلاً أو الإجازات: %s", "Weekly delayed/after-hours inquiries: %s"),
+    PROOF_VAULT_COUNT("خزينة الأدلة (%s)", "Proof Vault (%s)"),
+    VISUAL_ARCHIVE_COUNT("المتحف والمجموعات (%s)", "Visual Archive (%s)"),
+    SME_AUTOMATION_READINESS("فحص جاهزية شركتك للأتمتة (%s / 6)", "SME Automation Readiness (%s / 6)"),
+    CONFIRM_DELETE_COLLECTION_BODY("هل أنت متأكد من حذف \"%s\" نهائياً؟ سيتم تسجيل العملية في سجل التدقيق.", "Permanently delete \"%s\"?");
 
     /** The text of this entry in [language], with [args] filling its %s placeholders. */
     fun text(language: AppLanguage, vararg args: Any?): String {

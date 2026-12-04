@@ -529,7 +529,7 @@ fun ArtelligenceApp(
             isLoading = true
             withContext(Dispatchers.IO) {
                 for ((idx, uri) in uris.withIndex()) {
-                    uploadStatus = tr("جاري رفع ${idx + 1}/${uris.size}...", "Uploading ${idx + 1}/${uris.size}...")
+                    uploadStatus = tr(Str.UPLOADING_PROGRESS, idx + 1, uris.size)
                     val input = context.contentResolver.openInputStream(uri) ?: continue
                     val orig = BitmapFactory.decodeStream(input)
                     input.close()
@@ -588,7 +588,7 @@ fun ArtelligenceApp(
                     logAdminAction(token, "upload_work", "work", slug, JSONObject().put("collection", col.slug))
                 }
                 loadAllData(token)
-                uploadStatus = tr("تم رفع ${uris.size} عمل بنجاح!", "Uploaded ${uris.size} work(s)!")
+                uploadStatus = tr(Str.UPLOADED_WORKS, uris.size)
             }
             isLoading = false
         }
@@ -609,7 +609,7 @@ fun ArtelligenceApp(
             AlertDialog(
                 onDismissRequest = { confirmDeleteCol = null },
                 title = { Text(tr(Str.CONFIRM_DELETE_COLLECTION)) },
-                text = { Text(tr("هل أنت متأكد من حذف \"${delCol.titleAr}\" نهائياً؟ سيتم تسجيل العملية في سجل التدقيق.", "Permanently delete \"${delCol.titleEn}\"?")) },
+                text = { Text(tr(Str.CONFIRM_DELETE_COLLECTION_BODY, if (isAr) delCol.titleAr else delCol.titleEn)) },
                 confirmButton = {
                     TextButton(onClick = {
                         val token = accessToken ?: return@TextButton
@@ -665,9 +665,9 @@ fun ArtelligenceApp(
                                                     val apkUrl = if (assets != null && assets.length() > 0) assets.getJSONObject(0).optString("browser_download_url", "") else ""
                                                     val fallbackUrl = json.optString("html_url", "https://github.com/ahmedissamramadan/visuals-android/releases")
                                                     updateDownloadUrl = apkUrl.ifEmpty { fallbackUrl }
-                                                    updateStatus = tr("أحدث إصدار متاح: $tag", "Latest release: $tag")
+                                                    updateStatus = tr(Str.LATEST_RELEASE, tag)
                                                 } else {
-                                                    updateStatus = tr("تعذر فحص التحديثات (${resp.code})", "Check failed (${resp.code})")
+                                                    updateStatus = tr(Str.CHECK_FAILED, resp.code)
                                                 }
                                             }
                                         } catch (_: Exception) {
@@ -840,7 +840,7 @@ fun ArtelligenceApp(
                         onClick = { openUrl(updateApkUrl!!) },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                         shape = RoundedCornerShape(10.dp)
-                    ) { Text(tr("تحديث جديد متاح (v$updateVersion) - اضغط للتثبيت المباشر", "Update v$updateVersion available - Tap to install")) }
+                    ) { Text(tr(Str.UPDATE_AVAILABLE_TAP, updateVersion)) }
                 }
                 if (offlineMode) {
                     Text(tr(Str.OFFLINE_SHOWING_DATA_CACHED_FROM_THE_LAST), color = pal.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
@@ -946,7 +946,7 @@ fun ArtelligenceApp(
                             Text(if (isAr) currentCol.descAr else currentCol.descEn, fontSize = 13.sp, color = pal.muted)
                             if (currentCol.slug == "photography" && !showAdminScreen) {
                                 OutlinedButton(onClick = { showFullPhotoArchive = !showFullPhotoArchive }) {
-                                    Text(if (showFullPhotoArchive) tr(Str.SHOW_36_SELECTED) else tr("عرض الأرشيف الكامل (${baseWorks.size})", "Full Archive (${baseWorks.size})"))
+                                    Text(if (showFullPhotoArchive) tr(Str.SHOW_36_SELECTED) else tr(Str.FULL_ARCHIVE, baseWorks.size))
                                 }
                             }
                             if (showAdminScreen && accessToken != null) {
@@ -1047,7 +1047,7 @@ fun ArtelligenceApp(
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     item {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                            Text(tr("الـ Mini-CRM وماكينة التشريح ($currentAdminName)", "Mini-CRM & Teardowns ($currentAdminName)"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                            Text(tr(Str.MINI_CRM_AND_TEARDOWNS, currentAdminName), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                             TextButton(onClick = { signOut() }) { Text(tr(Str.SIGN_OUT), color = DangerRed) }
                                         }
                                     }
@@ -1058,7 +1058,7 @@ fun ArtelligenceApp(
                                         }
                                     }
                                     if (teardownReqs.isNotEmpty()) {
-                                        item { Text(tr("طلبات فيديو التشريح الواردة (${teardownReqs.size})", "Inbound 2-Min Teardown Requests (${teardownReqs.size})"), fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                                        item { Text(tr(Str.INBOUND_TEARDOWN_REQUESTS, teardownReqs.size), fontWeight = FontWeight.Bold, fontSize = 14.sp) }
                                         items(teardownReqs) { td ->
                                             val tdStatuses = listOf("new", "recording", "sent", "booked_call", "archived")
                                             Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1184,7 +1184,7 @@ fun ArtelligenceApp(
                                         }
                                     }
 
-                                    item { Spacer(Modifier.height(6.dp)); Text(tr("إدارة المجموعات البصرية (${collections.size})", "Collections Governance (${collections.size})"), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                                    item { Spacer(Modifier.height(6.dp)); Text(tr(Str.COLLECTIONS_GOVERNANCE, collections.size), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
                                     item {
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Text(tr(Str.NEW_COLLECTION), fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -1360,7 +1360,7 @@ fun ArtelligenceApp(
                                     }
                                     item {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                            Text(tr("البريفات الاستراتيجية (${briefs.size})", "Strategic Briefs (${briefs.size})"), fontWeight = FontWeight.Bold)
+                                            Text(tr(Str.STRATEGIC_BRIEFS, briefs.size), fontWeight = FontWeight.Bold)
                                             OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/dashboard.html") }) {
                                                 Text(tr(Str.BRIEFS_WEB), fontSize = 11.sp)
                                             }
@@ -1392,7 +1392,7 @@ fun ArtelligenceApp(
                                             }) { Text(br.status.uppercase(), fontSize = 11.sp) }
                                         }
                                     }
-                                    item { Text(tr("الرسائل الواردة (${inquiries.size})", "Direct Inquiries (${inquiries.size})"), fontWeight = FontWeight.Bold) }
+                                    item { Text(tr(Str.DIRECT_INQUIRIES, inquiries.size), fontWeight = FontWeight.Bold) }
                                     items(inquiries) { inq ->
                                         Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                             Column(modifier = Modifier.weight(1f)) {
@@ -1410,7 +1410,7 @@ fun ArtelligenceApp(
                                             }) { Text(if (inq.isResolved) tr(Str.DONE) else tr(Str.RESOLVE)) }
                                         }
                                     }
-                                    item { Text(tr("سجل التدقيق الإداري (${auditLogs.size})", "Admin Audit Trail (${auditLogs.size})"), fontWeight = FontWeight.Bold) }
+                                    item { Text(tr(Str.ADMIN_AUDIT_TRAIL, auditLogs.size), fontWeight = FontWeight.Bold) }
                                     items(auditLogs) { log ->
                                         Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(8.dp)).border(1.dp, pal.border, RoundedCornerShape(8.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                             Column(modifier = Modifier.weight(1f)) {
@@ -1611,7 +1611,7 @@ fun ArtelligenceApp(
                                 item {
                                     Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(tr(Str.TRANSPARENT_LOST_INQUIRY_CALCULATOR), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                        Text(tr("استفسارات أسبوعية متأخرة ليلاً أو الإجازات: ${missedWeekly.toInt()}", "Weekly delayed/after-hours inquiries: ${missedWeekly.toInt()}"), fontSize = 12.sp)
+                                        Text(tr(Str.WEEKLY_DELAYED_INQUIRIES, missedWeekly.toInt()), fontSize = 12.sp)
                                         Slider(value = missedWeekly, onValueChange = { missedWeekly = it }, valueRange = 2f..60f)
                                         OutlinedTextField(value = avgOrderVal, onValueChange = { avgOrderVal = it }, label = { Text(tr(Str.AVERAGE_ORDER_VALUE)) }, modifier = Modifier.fillMaxWidth())
                                         Column(modifier = Modifier.fillMaxWidth().background(pal.card, RoundedCornerShape(10.dp)).padding(12.dp)) {
@@ -1657,8 +1657,8 @@ fun ArtelligenceApp(
                             // TAB 2: Verified Proof Vault + Visual Archive Collections
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(selected = proofSubTab == 0, onClick = { proofSubTab = 0 }, label = { Text(tr("خزينة الأدلة (${caseStudies.size})", "Proof Vault (${caseStudies.size})")) })
-                                    FilterChip(selected = proofSubTab == 1, onClick = { proofSubTab = 1 }, label = { Text(tr("المتحف والمجموعات (${collections.size})", "Visual Archive (${collections.size})")) })
+                                    FilterChip(selected = proofSubTab == 0, onClick = { proofSubTab = 0 }, label = { Text(tr(Str.PROOF_VAULT_COUNT, caseStudies.size)) })
+                                    FilterChip(selected = proofSubTab == 1, onClick = { proofSubTab = 1 }, label = { Text(tr(Str.VISUAL_ARCHIVE_COUNT, collections.size)) })
                                 }
                                 if (proofSubTab == 0) {
                                     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1804,7 +1804,7 @@ fun ArtelligenceApp(
                                         )
                                         val yesCnt = readinessChecks.count { it }
                                         Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr("فحص جاهزية شركتك للأتمتة ($yesCnt / 6)", "SME Automation Readiness ($yesCnt / 6)"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                            Text(tr(Str.SME_AUTOMATION_READINESS, yesCnt), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                             rdyQuestions.forEachIndexed { idx, q ->
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).clickable { readinessChecks[idx] = !readinessChecks[idx] }.padding(12.dp),
