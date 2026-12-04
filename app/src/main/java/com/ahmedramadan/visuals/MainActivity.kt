@@ -64,22 +64,6 @@ class AppViewModel : ViewModel() {
     var adminName: String = "admin"
 }
 
-private object DiskCache {
-    private fun file(context: Context, key: String) =
-        File(File(context.filesDir, "artelligence_cache").apply { mkdirs() }, "$key.json")
-
-    fun write(context: Context, key: String, json: String) {
-        try { file(context, key).writeText(json) } catch (_: Exception) {}
-    }
-
-    fun read(context: Context, key: String): String? = try {
-        val f = file(context, key)
-        if (f.exists() && f.length() > 0) f.readText() else null
-    } catch (_: Exception) {
-        null
-    }
-}
-
 internal const val SUPABASE_URL = "https://owlglaqltdniywcprzab.supabase.co"
 internal const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93bGdsYXFsdGRuaXl3Y3ByemFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNTY2NDgsImV4cCI6MjExMDkzMjY0OH0._Y7iR4YU7z10-TOkRHSYC_466_5pJ3mFSYjRqGgbWGo"
 private const val HEADSHOT_URL = "https://owlglaqltdniywcprzab.supabase.co/storage/v1/object/public/visuals/brand/ahmed-headshot-480.webp"
@@ -369,37 +353,10 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     suspend fun loadAllData(token: String? = accessToken) {
         withContext(Dispatchers.IO) {
             try {
-                val authHeader = token ?: SUPABASE_ANON_KEY
-
-                var usedCache = false
-                fun getJson(path: String, cacheKey: String): JSONArray {
-                    try {
-                        val req = Request.Builder()
-                            .url("$SUPABASE_URL/rest/v1/$path")
-                            .addHeader("apikey", SUPABASE_ANON_KEY)
-                            .addHeader("Authorization", "Bearer $authHeader")
-                            .build()
-                        client.newCall(req).execute().use { resp ->
-                            if (resp.isSuccessful) {
-                                val body = resp.body?.string() ?: "[]"
-                                DiskCache.write(context, cacheKey, body)
-                                return JSONArray(body)
-                            }
-                            return JSONArray()
-                        }
-                    } catch (e: Exception) {
-                        val cached = DiskCache.read(context, cacheKey)
-                        if (cached != null) {
-                            usedCache = true
-                            return JSONArray(cached)
-                        }
-                        if (usedCache) return JSONArray()
-                        throw e
-                    }
-                }
+                val repo = DataRepository(context, token)
 
                 val colFilter = if (token != null) "" else "&is_published=eq.true"
-                val colArr = getJson("collections?select=id,slug,category,title_en,title_ar,description_en,description_ar,medium_en,medium_ar,is_published$colFilter&order=sort_order", "collections")
+                val colArr = repo.getJson("collections?select=id,slug,category,title_en,title_ar,description_en,description_ar,medium_en,medium_ar,is_published$colFilter&order=sort_order", "collections")
                 val cList = mutableListOf<CollectionItem>()
                 for (i in 0 until colArr.length()) { cList.add(parseCollection(colArr.getJSONObject(i))) }
                 collections = cList
@@ -410,7 +367,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 val pageSize = 500
                 var offset = 0
                 while (true) {
-                    val workArr = getJson("works?select=id,slug,title_en,title_ar,origin,chapter,collection_id,image_urls,is_published,is_featured,is_curated,quality_score$workFilter&order=sort_order.asc,id.asc&limit=$pageSize&offset=$offset", "works_$offset")
+                    val workArr = repo.getJson("works?select=id,slug,title_en,title_ar,origin,chapter,collection_id,image_urls,is_published,is_featured,is_curated,quality_score$workFilter&order=sort_order.asc,id.asc&limit=$pageSize&offset=$offset", "works_$offset")
                     for (i in 0 until workArr.length()) { wList.add(parseWork(workArr.getJSONObject(i))) }
                     if (workArr.length() < pageSize || offset > 5000) break
                     offset += pageSize
@@ -419,65 +376,65 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                 if (gameRounds.isEmpty() && wList.isNotEmpty()) startChallenge(wList)
 
                 val csFilter = if (token != null) "" else "&is_published=eq.true"
-                val csArr = getJson("case_studies?select=*$csFilter&order=sort_order", "case_studies")
+                val csArr = repo.getJson("case_studies?select=*$csFilter&order=sort_order", "case_studies")
                 val csList = mutableListOf<CaseStudyItem>()
                 for (i in 0 until csArr.length()) { csList.add(parseCaseStudy(csArr.getJSONObject(i))) }
                 caseStudies = csList
 
-                val offArr = getJson("services_offers?select=*&is_active=eq.true&order=step_order", "services_offers")
+                val offArr = repo.getJson("services_offers?select=*&is_active=eq.true&order=step_order", "services_offers")
                 val offList = mutableListOf<ServiceOfferItem>()
                 for (i in 0 until offArr.length()) { offList.add(parseOffer(offArr.getJSONObject(i))) }
                 offers = offList
 
-                val prodArr = getJson("digital_products?select=*&is_published=eq.true&order=sort_order", "digital_products")
+                val prodArr = repo.getJson("digital_products?select=*&is_published=eq.true&order=sort_order", "digital_products")
                 val prodList = mutableListOf<DigitalProductItem>()
                 for (i in 0 until prodArr.length()) { prodList.add(parseProduct(prodArr.getJSONObject(i))) }
                 products = prodList
 
-                val mnArr = getJson("mind_notes?select=*&is_published=eq.true&order=sort_order", "mind_notes")
+                val mnArr = repo.getJson("mind_notes?select=*&is_published=eq.true&order=sort_order", "mind_notes")
                 val mnList = mutableListOf<MindNoteItem>()
                 for (i in 0 until mnArr.length()) { mnList.add(parseMindNote(mnArr.getJSONObject(i))) }
                 mindNotes = mnList
 
                 if (token != null) {
-                    val crmArr = getJson("crm_deals?select=*&order=created_at.desc", "crm_deals")
+                    val crmArr = repo.getJson("crm_deals?select=*&order=created_at.desc", "crm_deals")
                     val crmList = mutableListOf<CrmDealItem>()
                     for (i in 0 until crmArr.length()) { crmList.add(parseCrmDeal(crmArr.getJSONObject(i))) }
                     crmDeals = crmList
 
-                    val tdArr = getJson("teardown_requests?select=*&order=created_at.desc", "teardown_requests")
+                    val tdArr = repo.getJson("teardown_requests?select=*&order=created_at.desc", "teardown_requests")
                     val tdList = mutableListOf<TeardownReqItem>()
                     for (i in 0 until tdArr.length()) { tdList.add(parseTeardownReq(tdArr.getJSONObject(i))) }
                     teardownReqs = tdList
 
-                    val cpArr = getJson("content_pipeline?select=*&order=created_at.desc", "content_pipeline")
+                    val cpArr = repo.getJson("content_pipeline?select=*&order=created_at.desc", "content_pipeline")
                     val cpList = mutableListOf<ContentItem>()
                     for (i in 0 until cpArr.length()) { cpList.add(parseContentItem(cpArr.getJSONObject(i))) }
                     contentItems = cpList
 
-                    val comArr = getJson("comments?select=id,body,is_hidden,profiles(display_name),works(title_en)&order=created_at.desc&limit=40", "comments")
+                    val comArr = repo.getJson("comments?select=id,body,is_hidden,profiles(display_name),works(title_en)&order=created_at.desc&limit=40", "comments")
                     val comList = mutableListOf<CommentItem>()
                     for (i in 0 until comArr.length()) { comList.add(parseComment(comArr.getJSONObject(i))) }
                     comments = comList
 
-                    val inqArr = getJson("inquiries?select=*&order=created_at.desc&limit=30", "inquiries")
+                    val inqArr = repo.getJson("inquiries?select=*&order=created_at.desc&limit=30", "inquiries")
                     val inqList = mutableListOf<InquiryItem>()
                     for (i in 0 until inqArr.length()) { inqList.add(parseInquiry(inqArr.getJSONObject(i))) }
                     inquiries = inqList
 
                     try {
-                        val brArr = getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30", "client_briefs")
+                        val brArr = repo.getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30", "client_briefs")
                         val brList = mutableListOf<BriefItem>()
                         for (i in 0 until brArr.length()) { brList.add(parseBrief(brArr.getJSONObject(i))) }
                         briefs = brList
                     } catch (_: Exception) {}
 
-                    val logArr = getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25", "audit_logs")
+                    val logArr = repo.getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25", "audit_logs")
                     val lList = mutableListOf<AuditLogItem>()
                     for (i in 0 until logArr.length()) { lList.add(parseAuditLog(logArr.getJSONObject(i))) }
                     auditLogs = lList
                 }
-                offlineMode = usedCache
+                offlineMode = repo.usedCache
                 loadError = null
             } catch (e: Exception) {
                 loadError = tr("تعذر تحميل البيانات. تأكد من الاتصال وأعد المحاولة.", "Could not load data. Check your connection and retry.")
