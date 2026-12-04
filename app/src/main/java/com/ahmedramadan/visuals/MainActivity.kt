@@ -70,7 +70,7 @@ internal const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ
 private const val HEADSHOT_URL = "https://owlglaqltdniywcprzab.supabase.co/storage/v1/object/public/visuals/brand/ahmed-headshot-480.webp"
 
 internal val DangerRed = Color(0xFFEF4444)
-private val GreenOk = Color(0xFF10B981)
+internal val GreenOk = Color(0xFF10B981)
 
 
 class MainActivity : ComponentActivity() {
@@ -1011,113 +1011,77 @@ fun ArtelligenceApp(
                             }
                             0 -> {
                                 // TAB 0: Honest Mini-CRM & Teardown Queue
-                                val totals = crmTotals(crmDeals)
-                                val stages = listOf("queued", "teardown_sent", "followup_day3", "followup_day7", "call_15m_booked", "proposal_sent", "signed", "paused")
-
-                                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    item {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                            Text(tr(Str.MINI_CRM_AND_TEARDOWNS, currentAdminName), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                            TextButton(onClick = { signOut() }) { Text(tr(Str.SIGN_OUT), color = DangerRed) }
-                                        }
-                                    }
-                                    item {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            StatCard(pal, tr(Str.SIGNED_EGP), "${totals.signedEgp} EGP", Modifier.weight(1f))
-                                            StatCard(pal, tr(Str.SIGNED_MRR), "$${totals.signedUsd}", Modifier.weight(1f))
-                                        }
-                                    }
-                                    if (teardownReqs.isNotEmpty()) {
-                                        item { Text(tr(Str.INBOUND_TEARDOWN_REQUESTS, teardownReqs.size), fontWeight = FontWeight.Bold, fontSize = 14.sp) }
-                                        items(teardownReqs) { td ->
+                                CrmTab(
+                                    pal = pal,
+                                    language = language,
+                                    adminName = currentAdminName,
+                                    deals = crmDeals,
+                                    teardownRequests = teardownReqs,
+                                    draftCompany = newCrmComp,
+                                    draftPerson = newCrmPerson,
+                                    draftEgp = newCrmEgp,
+                                    onDraftCompany = { newCrmComp = it },
+                                    onDraftPerson = { newCrmPerson = it },
+                                    onDraftEgp = { newCrmEgp = it },
+                                    onSignOut = { signOut() },
+                                    onOpenUrl = { openUrl(it) },
+                                    onShare = { copyAndShareText(it) },
+                                    onAdvanceTeardown = { td ->
+                                        val token = accessToken
+                                        if (token != null) {
                                             val tdStatuses = listOf("new", "recording", "sent", "booked_call", "archived")
-                                            Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text("${td.senderName} · ${td.companyName} [${td.status.uppercase()}]", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                                Text("${td.url} · ${td.contact}", color = pal.muted, fontSize = 12.sp)
-                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    OutlinedButton(onClick = { openUrl(td.url) }) { Text(tr(Str.OPEN_URL), fontSize = 11.sp) }
-                                                    Button(onClick = {
-                                                        val token = accessToken ?: return@Button
-                                                        val nextSt = tdStatuses[(tdStatuses.indexOf(td.status) + 1) % tdStatuses.size]
-                                                        scope.launch {
-                                                            withContext(Dispatchers.IO) {
-                                                                restPatch("teardown_requests?id=eq.${td.id}", token, JSONObject().put("status", nextSt).toString())
-                                                                logAdminAction(token, "update_teardown_status", "teardown_request", td.id)
-                                                                loadAllData(token)
-                                                            }
-                                                        }
-                                                    }) { Text(tr(Str.NEXT_STATUS), fontSize = 11.sp) }
+                                            val nextSt = tdStatuses[(tdStatuses.indexOf(td.status) + 1) % tdStatuses.size]
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("teardown_requests?id=eq.${td.id}", token, JSONObject().put("status", nextSt).toString())
+                                                    logAdminAction(token, "update_teardown_status", "teardown_request", td.id)
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onAddDeal = {
+                                        val token = accessToken
+                                        if (token != null && newCrmComp.isNotBlank()) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    val body = JSONObject().put("company_name", newCrmComp.trim()).put("decision_maker", newCrmPerson.trim()).put("proposed_egp", newCrmEgp.toDoubleOrNull() ?: 40000.0).put("stage", "queued")
+                                                    restPost("crm_deals", token, body.toString())
+                                                    logAdminAction(token, "create_crm_deal", "crm_deal", newCrmComp.trim())
+                                                    loadAllData(token)
+                                                }
+                                                newCrmComp = ""; newCrmPerson = ""
+                                            }
+                                        }
+                                    },
+                                    onToggleSigned = { d ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val nextSign = !d.isSigned
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    val body = JSONObject().put("is_signed", nextSign).put("stage", if (nextSign) "signed" else "proposal_sent").put("signed_amount_egp", if (nextSign) d.proposedEgp else 0.0)
+                                                    restPatch("crm_deals?id=eq.${d.id}", token, body.toString())
+                                                    logAdminAction(token, if (nextSign) "mark_signed" else "unmark_signed", "crm_deal", d.companyName)
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onAdvanceStage = { d ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val stageList = listOf("queued", "teardown_sent", "followup_day3", "followup_day7", "call_15m_booked", "proposal_sent", "signed", "paused")
+                                            val nextStage = stageList[(stageList.indexOf(d.stage) + 1) % stageList.size]
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("crm_deals?id=eq.${d.id}", token, JSONObject().put("stage", nextStage).toString())
+                                                    loadAllData(token)
                                                 }
                                             }
                                         }
                                     }
-                                    item {
-                                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(tr(Str.ADD_PROSPECT_TO_21_DAY_PIPELINE), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                            OutlinedTextField(value = newCrmComp, onValueChange = { newCrmComp = it }, label = { Text(tr(Str.COMPANY_NAME)) }, modifier = Modifier.fillMaxWidth())
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                OutlinedTextField(value = newCrmPerson, onValueChange = { newCrmPerson = it }, label = { Text(tr(Str.DECISION_MAKER)) }, modifier = Modifier.weight(1f))
-                                                OutlinedTextField(value = newCrmEgp, onValueChange = { newCrmEgp = it }, label = { Text("EGP") }, modifier = Modifier.weight(0.7f))
-                                            }
-                                            Button(onClick = {
-                                                val token = accessToken ?: return@Button
-                                                if (newCrmComp.isBlank()) return@Button
-                                                scope.launch {
-                                                    withContext(Dispatchers.IO) {
-                                                        val body = JSONObject().put("company_name", newCrmComp.trim()).put("decision_maker", newCrmPerson.trim()).put("proposed_egp", newCrmEgp.toDoubleOrNull() ?: 40000.0).put("stage", "queued")
-                                                        restPost("crm_deals", token, body.toString())
-                                                        logAdminAction(token, "create_crm_deal", "crm_deal", newCrmComp.trim())
-                                                        loadAllData(token)
-                                                    }
-                                                    newCrmComp = ""; newCrmPerson = ""
-                                                }
-                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.ADD_TO_CRM)) }
-                                        }
-                                    }
-                                    items(crmDeals) { d ->
-                                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, if (d.isSigned) GreenOk else pal.border, RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(d.companyName, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                                    Text("${d.decisionMaker} · [${d.stage}]", color = pal.muted, fontSize = 11.sp)
-                                                }
-                                                Button(onClick = {
-                                                    val token = accessToken ?: return@Button
-                                                    val nextSign = !d.isSigned
-                                                    scope.launch {
-                                                        withContext(Dispatchers.IO) {
-                                                            val body = JSONObject().put("is_signed", nextSign).put("stage", if (nextSign) "signed" else "proposal_sent").put("signed_amount_egp", if (nextSign) d.proposedEgp else 0.0)
-                                                            restPatch("crm_deals?id=eq.${d.id}", token, body.toString())
-                                                            logAdminAction(token, if (nextSign) "mark_signed" else "unmark_signed", "crm_deal", d.companyName)
-                                                            loadAllData(token)
-                                                        }
-                                                    }
-                                                }) { Text(if (d.isSigned) tr(Str.SIGNED) else tr(Str.SIGN), fontSize = 11.sp) }
-                                            }
-                                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                OutlinedButton(onClick = {
-                                                    val token = accessToken ?: return@OutlinedButton
-                                                    val nextStage = stages[(stages.indexOf(d.stage) + 1) % stages.size]
-                                                    scope.launch {
-                                                        withContext(Dispatchers.IO) {
-                                                            restPatch("crm_deals?id=eq.${d.id}", token, JSONObject().put("stage", nextStage).toString())
-                                                            loadAllData(token)
-                                                        }
-                                                    }
-                                                }) { Text(tr(Str.NEXT_STAGE), fontSize = 11.sp) }
-                                                OutlinedButton(onClick = {
-                                                    copyAndShareText("أهلاً ${d.decisionMaker.ifBlank { "بك" }}، عملت تشريح سريع (دقيقتين) لحساب ${d.companyName}، وطلّعت فيه 3 أماكن ممكن يكون بيضيع فيها عميل، وحاجة تقدروا تعدّلوها النهارده من غير أي حد. مش عرض بيع، لو لقيته مفيد يسعدني أوريك الباقي في 15 دقيقة. أحمد · Artelligence")
-                                                }) { Text(tr(Str.SHARE_MSG_1), fontSize = 11.sp) }
-                                                OutlinedButton(onClick = {
-                                                    copyAndShareText("${d.decisionMaker.ifBlank { "أهلاً بك" }}، لحقت تشوف الفيديو؟ النقطة التالتة (وقت الرد) هي اللي غالباً بتفرق أكتر في التعاقدات.")
-                                                }) { Text(tr(Str.DAY_3), fontSize = 11.sp) }
-                                                OutlinedButton(onClick = {
-                                                    copyAndShareText("مش هزنّ عليك تاني، لو الموضوع بقى أولوية بعدين الفيديو عندك، وأنا موجود على الواتساب +20 150 165 6010. أحمد · Artelligence")
-                                                }) { Text(tr(Str.DAY_7), fontSize = 11.sp) }
-                                            }
-                                        }
-                                    }
-                                }
+                                )
                             }
                             1 -> {
                                 // TAB 1: Case Studies Anonymization Governance + Collections CRUD
