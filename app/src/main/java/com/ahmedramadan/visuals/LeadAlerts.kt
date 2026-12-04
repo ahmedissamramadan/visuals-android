@@ -95,10 +95,7 @@ class LeadCheckWorker(appContext: Context, params: WorkerParameters) : Coroutine
         val newTeardowns = countNew(token, "teardown_requests", prefs, "last_teardown")
 
         if (newInquiries + newTeardowns > 0) {
-            val parts = mutableListOf<String>()
-            if (newTeardowns > 0) parts.add("$newTeardowns teardown request(s)")
-            if (newInquiries > 0) parts.add("$newInquiries message(s)")
-            LeadAlerts.notify(context, "Artelligence · new leads", parts.joinToString(" · "))
+            LeadAlerts.notify(context, "Artelligence · new leads", LeadRules.summary(newTeardowns, newInquiries))
         }
         return Result.success()
     }
@@ -141,15 +138,10 @@ class LeadCheckWorker(appContext: Context, params: WorkerParameters) : Coroutine
                     if (rows.length() == 0) {
                         0
                     } else {
-                        val newest = rows.getJSONObject(0).optString("created_at", "")
-                        val lastSeen = prefs.getString(key, null)
-                        var count = 0
-                        if (lastSeen != null) {
-                            for (i in 0 until rows.length()) {
-                                if (rows.getJSONObject(i).optString("created_at", "") > lastSeen) count++
-                            }
-                        }
-                        if (newest.isNotBlank()) prefs.edit().putString(key, newest).apply()
+                        val stamps = (0 until rows.length()).map { rows.getJSONObject(it).optString("created_at", "") }
+                        val count = LeadRules.countNewerThan(stamps, prefs.getString(key, null))
+                        val newest = LeadRules.newest(stamps)
+                        if (newest != null) prefs.edit().putString(key, newest).apply()
                         count
                     }
                 }
