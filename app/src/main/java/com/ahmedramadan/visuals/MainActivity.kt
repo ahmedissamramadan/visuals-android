@@ -614,78 +614,63 @@ fun ArtelligenceApp(
         }
 
         if (showSettingsDialog) {
-            AlertDialog(
-                onDismissRequest = { showSettingsDialog = false },
-                title = { Text(tr(Str.APP_SETTINGS)) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr(Str.CLIENT_SHOWCASE_MODE))
-                            Switch(checked = showcaseMode, onCheckedChange = { showcaseMode = it; prefs.edit().putBoolean("showcaseMode", it).apply(); publicTab = 0 })
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr(Str.SHOW_MORNING_BRIEF))
-                            Switch(checked = showMorningBrief, onCheckedChange = { showMorningBrief = it; prefs.edit().putBoolean("showMorningBrief", it).apply() })
-                        }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr(Str.CALM_SPACING_MODE))
-                            Switch(checked = calmMode, onCheckedChange = { calmMode = it; prefs.edit().putBoolean("calmMode", it).apply() })
-                        }
-                        Button(onClick = { briefRefreshTrigger++; scope.launch { loadAllData(accessToken) }; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                            Text(tr(Str.REFRESH_ALL_DATA))
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                updateStatus = tr(Str.CHECKING_FOR_UPDATES)
-                                updateDownloadUrl = ""
-                                scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        try {
-                                            val req = Request.Builder().url("https://api.github.com/repos/ahmedissamramadan/visuals-android/releases/latest").build()
-                                            OkHttpClient().newCall(req).execute().use { resp ->
-                                                if (resp.isSuccessful) {
-                                                    val json = JSONObject(resp.body?.string() ?: "{}")
-                                                    val tag = json.optString("tag_name", "")
-                                                    val assets = json.optJSONArray("assets")
-                                                    val apkUrl = if (assets != null && assets.length() > 0) assets.getJSONObject(0).optString("browser_download_url", "") else ""
-                                                    val fallbackUrl = json.optString("html_url", "https://github.com/ahmedissamramadan/visuals-android/releases")
-                                                    updateDownloadUrl = apkUrl.ifEmpty { fallbackUrl }
-                                                    updateStatus = tr(Str.LATEST_RELEASE, tag)
-                                                } else {
-                                                    updateStatus = tr(Str.CHECK_FAILED, resp.code)
-                                                }
-                                            }
-                                        } catch (_: Exception) {
-                                            updateStatus = tr(Str.COULD_NOT_REACH_GITHUB)
-                                        }
+            AppSettingsDialog(
+                pal = pal,
+                language = language,
+                showcaseMode = showcaseMode,
+                showMorningBrief = showMorningBrief,
+                calmMode = calmMode,
+                updateStatus = updateStatus,
+                updateDownloadUrl = updateDownloadUrl,
+                onDismiss = { showSettingsDialog = false },
+                onShowcaseChange = {
+                    showcaseMode = it
+                    prefs.edit().putBoolean("showcaseMode", it).apply()
+                    publicTab = 0
+                },
+                onMorningBriefChange = {
+                    showMorningBrief = it
+                    prefs.edit().putBoolean("showMorningBrief", it).apply()
+                },
+                onCalmChange = {
+                    calmMode = it
+                    prefs.edit().putBoolean("calmMode", it).apply()
+                },
+                onRefreshAll = {
+                    briefRefreshTrigger++
+                    scope.launch { loadAllData(accessToken) }
+                    showSettingsDialog = false
+                },
+                onCheckUpdates = {
+                    updateStatus = tr(Str.CHECKING_FOR_UPDATES)
+                    updateDownloadUrl = ""
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            try {
+                                val req = Request.Builder().url("https://api.github.com/repos/ahmedissamramadan/visuals-android/releases/latest").build()
+                                OkHttpClient().newCall(req).execute().use { resp ->
+                                    if (resp.isSuccessful) {
+                                        val json = JSONObject(resp.body?.string() ?: "{}")
+                                        val tag = json.optString("tag_name", "")
+                                        val assets = json.optJSONArray("assets")
+                                        val apkUrl = if (assets != null && assets.length() > 0) assets.getJSONObject(0).optString("browser_download_url", "") else ""
+                                        val fallbackUrl = json.optString("html_url", "https://github.com/ahmedissamramadan/visuals-android/releases")
+                                        updateDownloadUrl = apkUrl.ifEmpty { fallbackUrl }
+                                        updateStatus = tr(Str.LATEST_RELEASE, tag)
+                                    } else {
+                                        updateStatus = tr(Str.CHECK_FAILED, resp.code)
                                     }
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(tr(Str.CHECK_FOR_APP_UPDATES))
-                        }
-                        if (updateStatus.isNotEmpty()) {
-                            Text(updateStatus, fontSize = 12.sp, color = pal.muted)
-                        }
-                        if (updateDownloadUrl.isNotEmpty()) {
-                            Button(onClick = {
-                                try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateDownloadUrl)))
-                                } catch (_: Exception) {}
-                            }, modifier = Modifier.fillMaxWidth()) {
-                                Text(tr(Str.DOWNLOAD_UPDATE_NOW))
+                            } catch (_: Exception) {
+                                updateStatus = tr(Str.COULD_NOT_REACH_GITHUB)
                             }
-                        }
-                        TextButton(onClick = { showAdminScreen = !showAdminScreen; showSettingsDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                            Text(tr(Str.OPEN_COMMAND_STUDIO_ADMIN))
                         }
                     }
                 },
-                confirmButton = {
-                    TextButton(onClick = { showSettingsDialog = false }) {
-                        Text(tr(Str.SETTINGS_CLOSE))
-                    }
+                onDownloadUpdate = { AppActions.openUrl(context, updateDownloadUrl) },
+                onToggleAdmin = {
+                    showAdminScreen = !showAdminScreen
+                    showSettingsDialog = false
                 }
             )
         }
