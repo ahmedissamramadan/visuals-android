@@ -32,7 +32,7 @@ internal fun CaseStudyCard(
     onOpenCollection: () -> Unit,
     onOpenUrl: (String) -> Unit
 ) {
-    fun tr(ar: String, en: String) = if (isArabic) ar else en
+    fun tr(key: Str, vararg args: Any?) = key.text(if (isArabic) AppLanguage.AR else AppLanguage.EN, *args)
 
     val title = if (cs.isAnonymized) {
         if (isArabic) cs.anonTitleAr.ifBlank { cs.titleAr } else cs.anonTitleEn.ifBlank { cs.titleEn }
@@ -51,19 +51,19 @@ internal fun CaseStudyCard(
             color = if (isWasl) Color(0xFF6C4EF8) else pal.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold
         )
         Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text("${tr("التحدي:", "Problem:")} ${if (isArabic) cs.problemAr else cs.problemEn}", fontSize = 14.sp, color = pal.muted, lineHeight = 22.sp)
-        Text("${tr("ما بنيناه:", "What we built:")} ${if (isArabic) cs.solutionAr else cs.solutionEn}", fontSize = 14.sp, color = pal.muted, lineHeight = 22.sp)
+        Text("${tr(Str.PROBLEM)} ${if (isArabic) cs.problemAr else cs.problemEn}", fontSize = 14.sp, color = pal.muted, lineHeight = 22.sp)
+        Text("${tr(Str.WHAT_WE_BUILT)} ${if (isArabic) cs.solutionAr else cs.solutionEn}", fontSize = 14.sp, color = pal.muted, lineHeight = 22.sp)
         Text(
             caseStudyOutcomeLine(cs, isArabic),
             fontSize = 14.sp, color = pal.text, lineHeight = 22.sp
         )
         if (isWasl) {
-            Text(tr("الهوية البصرية: تسنيم إبراهيم", "Brand identity by Tasneem Ibrahim"), fontSize = 12.sp, color = pal.muted)
+            Text(tr(Str.BRAND_IDENTITY_BY_TASNEEM_IBRAHIM), fontSize = 12.sp, color = pal.muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (cs.collectionSlug.isNotBlank() && !cs.isAnonymized) {
                 Button(onClick = { onOpenCollection() }) {
-                    Text(tr("معاينة الأصول", "View Assets"), fontSize = 13.sp)
+                    Text(tr(Str.VIEW_ASSETS), fontSize = 13.sp)
                 }
             }
             if (cs.externalUrl.isNotBlank()) {
@@ -71,9 +71,9 @@ internal fun CaseStudyCard(
                     Button(
                         onClick = { onOpenUrl(cs.externalUrl) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC8F05A), contentColor = Color(0xFF202020))
-                    ) { Text(tr("زيارة المنصة ↗", "Open Live ↗"), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    ) { Text(tr(Str.OPEN_LIVE), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 } else {
-                    OutlinedButton(onClick = { onOpenUrl(cs.externalUrl) }) { Text(tr("فتح المنصة ↗", "Open Live ↗"), fontSize = 13.sp) }
+                    OutlinedButton(onClick = { onOpenUrl(cs.externalUrl) }) { Text(tr(Str.OPEN_LIVE_2), fontSize = 13.sp) }
                 }
             }
         }

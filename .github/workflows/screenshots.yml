@@ -1,0 +1,67 @@
+name: Settings Screenshots
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: ['main']
+    types: [labeled, synchronize]
+
+jobs:
+  shots:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'screenshots')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.8'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+      - name: Capture settings screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -e
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm grant com.ahmedramadan.visuals android.permission.POST_NOTIFICATIONS || true
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+            mkdir -p shots
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --ez debug_settings true --es debug_lang ar
+            sleep 12
+            adb exec-out screencap -p > shots/settings-ar.png
+            adb shell am force-stop com.ahmedramadan.visuals
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --ez debug_settings true --es debug_lang en
+            sleep 12
+            adb shell dumpsys window | grep -E 'mCurrentFocus' || true
+            adb exec-out screencap -p > shots/settings-en.png
+            adb shell am force-stop com.ahmedramadan.visuals
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang ar
+            sleep 12
+            adb exec-out screencap -p > shots/home-ar.png
+            adb shell am force-stop com.ahmedramadan.visuals
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang en
+            sleep 12
+            adb exec-out screencap -p > shots/home-en.png
+            ls -l shots
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: settings-screenshots
+          path: shots
