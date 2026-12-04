@@ -523,6 +523,71 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
         gameAnswered = null
     }
 
+    fun signOut() {
+        accessToken = null
+        currentAdminId = null
+        currentAdminName = "admin"
+        SessionStore.clear(context)
+    }
+
+    suspend fun applyProfile(token: String, userId: String?) {
+        if (userId.isNullOrBlank()) return
+        withContext(Dispatchers.IO) {
+            try {
+                val req = Request.Builder()
+                    .url("$SUPABASE_URL/rest/v1/profiles?select=display_name,role&id=eq.$userId&limit=1")
+                    .addHeader("apikey", SUPABASE_ANON_KEY)
+                    .addHeader("Authorization", "Bearer $token")
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val arr = JSONArray(resp.body?.string() ?: "[]")
+                        if (arr.length() > 0) {
+                            val name = arr.getJSONObject(0).optString("display_name", "")
+                            if (name.isNotBlank()) currentAdminName = name
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    suspend fun restoreSession(): Boolean {
+        if (accessToken != null) return true
+        val refreshToken = SessionStore.readRefreshToken(context) ?: return false
+        return withContext(Dispatchers.IO) {
+            try {
+                val payload = JSONObject().put("refresh_token", refreshToken).toString()
+                val req = Request.Builder()
+                    .url("$SUPABASE_URL/auth/v1/token?grant_type=refresh_token")
+                    .post(payload.toRequestBody("application/json".toMediaType()))
+                    .addHeader("apikey", SUPABASE_ANON_KEY)
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        SessionStore.clear(context)
+                        false
+                    } else {
+                        val json = JSONObject(resp.body?.string() ?: "{}")
+                        val token = json.optString("access_token", "")
+                        if (token.isBlank()) {
+                            SessionStore.clear(context)
+                            false
+                        } else {
+                            accessToken = token
+                            currentAdminId = json.optJSONObject("user")?.optString("id")
+                            SessionStore.saveRefreshToken(context, json.optString("refresh_token", refreshToken))
+                            true
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
     suspend fun loadAllData(token: String? = accessToken) {
         withContext(Dispatchers.IO) {
             try {
@@ -787,7 +852,9 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
     }
 
     LaunchedEffect(Unit) {
-        loadAllData(null)
+        val restored = restoreSession()
+        loadAllData(accessToken)
+        if (restored) applyProfile(accessToken ?: "", currentAdminId)
         withContext(Dispatchers.IO) {
             try {
                 val pkgInfo = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -1288,6 +1355,8 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                                     val tok = json.getString("access_token")
                                                     currentAdminId = json.optJSONObject("user")?.optString("id")
                                                     currentAdminName = email.substringBefore("@")
+                                                    SessionStore.saveRefreshToken(context, json.optString("refresh_token", ""))
+                                                    applyProfile(tok, currentAdminId)
                                                     accessToken = tok
                                                     loadAllData(tok)
                                                 } else loginError = tr("بيانات الدخول غير صحيحة", "Invalid credentials")
@@ -1329,7 +1398,7 @@ fun ArtelligenceApp(pal: ArtPalette, themeLabel: String, onCycleTheme: () -> Uni
                                     item {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Text(tr("الـ Mini-CRM وماكينة التشريح ($currentAdminName)", "Mini-CRM & Teardowns ($currentAdminName)"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                            TextButton(onClick = { accessToken = null }) { Text(tr("خروج", "Sign Out"), color = DangerRed) }
+                                            TextButton(onClick = { signOut() }) { Text(tr("خروج", "Sign Out"), color = DangerRed) }
                                         }
                                     }
                                     item {
