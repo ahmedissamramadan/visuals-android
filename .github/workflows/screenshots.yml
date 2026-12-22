@@ -6,6 +6,9 @@ on:
     branches: ['main']
     types: [labeled, synchronize]
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'screenshots')
@@ -27,7 +30,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
-      - name: Capture settings screens
+      - name: Capture settings, home and portal screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -43,25 +46,39 @@ jobs:
             adb shell settings put global transition_animation_scale 0
             adb shell settings put global animator_duration_scale 0
             mkdir -p shots
-            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --ez debug_settings true --es debug_lang ar
-            sleep 12
-            adb exec-out screencap -p > shots/settings-ar.png
-            adb shell am force-stop com.ahmedramadan.visuals
-            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --ez debug_settings true --es debug_lang en
-            sleep 12
-            adb shell dumpsys window | grep -E 'mCurrentFocus' || true
-            adb exec-out screencap -p > shots/settings-en.png
-            adb shell am force-stop com.ahmedramadan.visuals
-            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang ar
-            sleep 12
-            adb exec-out screencap -p > shots/home-ar.png
-            adb shell am force-stop com.ahmedramadan.visuals
-            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang en
-            sleep 12
-            adb exec-out screencap -p > shots/home-en.png
+            shoot() {
+              adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity $2 >/dev/null
+              sleep 15
+              adb exec-out screencap -p > "shots/$1.png"
+              adb shell am force-stop com.ahmedramadan.visuals
+            }
+            shoot settings-ar "--ez debug_settings true --es debug_lang ar"
+            shoot settings-en "--ez debug_settings true --es debug_lang en"
+            shoot home-ar "--es debug_lang ar"
+            shoot home-en "--es debug_lang en"
+            shoot portal-ar "--es debug_lang ar --es debug_tab portal"
+            shoot portal-en "--es debug_lang en --es debug_tab portal"
+            shoot portal-museum-ar "--es debug_lang ar --es debug_tab portal --es debug_portal museum"
+            shoot portal-board-ar "--es debug_lang ar --es debug_tab portal --es debug_portal board"
             ls -l shots
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
           name: settings-screenshots
           path: shots
+      # Artifacts need a signed-in download, so the same PNGs also go to a branch the
+      # repository owner can open straight from a phone.
+      - name: Keep the screenshots on the ci-shots branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -l shots || true
+          cd shots
+          git init -q
+          git config user.name "artelligence-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -q -b ci-shots
+          git add -A
+          git commit -q -m "Screenshots from ${GITHUB_SHA}" || true
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-shots
