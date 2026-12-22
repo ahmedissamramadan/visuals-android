@@ -352,10 +352,7 @@ private fun StateCard(
             .padding(cardPad),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(s(Str.HOME_STATE_TITLE), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = pal.text)
-            TextButton(onClick = onRefresh) { Text(s(Str.RETRY), fontSize = 11.sp, color = pal.muted) }
-        }
+        Text(s(Str.HOME_STATE_TITLE), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = pal.text)
 
         if (failed) {
             Text(s(Str.HOME_STATE_OFFLINE), fontSize = 11.sp, color = pal.muted)
@@ -384,8 +381,13 @@ private fun StateCard(
             }
         }
 
-        TextButton(onClick = onOpenBoard, contentPadding = PaddingValues(0.dp)) {
-            Text(s(Str.HOME_OPEN_BOARD), fontSize = 11.sp, color = pal.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onRefresh, contentPadding = PaddingValues(0.dp)) {
+                Text(s(Str.RETRY), fontSize = 11.sp, color = pal.muted)
+            }
+            TextButton(onClick = onOpenBoard, contentPadding = PaddingValues(0.dp)) {
+                Text(s(Str.HOME_OPEN_BOARD), fontSize = 11.sp, color = pal.muted)
+            }
         }
     }
 }

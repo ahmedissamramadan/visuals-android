@@ -832,7 +832,10 @@ fun ArtelligenceApp(
                 // The backend being paused is not an emergency: one quiet grey line, and only on
                 // the screens that actually read from it. The portal and the board never touch it.
                 val portalIsOpen = !showAdminScreen && publicTab == portalTabIndex
-                if (loadError != null && !portalIsOpen) {
+                // Home reads only the published state file, so the old feed's error line does not
+                // belong there: one screen, one data dependency, one place to retry.
+                val homeIsOpen = !showAdminScreen && publicTab == 0
+                if (loadError != null && !portalIsOpen && !homeIsOpen) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
