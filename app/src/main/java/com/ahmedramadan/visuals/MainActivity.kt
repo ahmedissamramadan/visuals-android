@@ -825,14 +825,17 @@ fun ArtelligenceApp(
                 if (offlineMode) {
                     Text(tr(Str.OFFLINE_SHOWING_DATA_CACHED_FROM_THE_LAST), color = pal.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
                 }
-                if (loadError != null) {
+                // The backend being paused is not an emergency: one quiet grey line, and only on
+                // the screens that actually read from it. The portal and the board never touch it.
+                val portalIsOpen = !showAdminScreen && publicTab == portalTabIndex
+                if (loadError != null && !portalIsOpen) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, DangerRed, RoundedCornerShape(10.dp)).padding(10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(loadError!!, color = pal.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { scope.launch { loadAllData(accessToken) } }) { Text(tr(Str.RETRY), color = DangerRed) }
+                        Text(loadError!!, color = pal.muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { scope.launch { loadAllData(accessToken) } }) { Text(tr(Str.RETRY), color = pal.muted, fontSize = 11.sp) }
                     }
                 }
                 if (toastMsg.isNotBlank()) {
