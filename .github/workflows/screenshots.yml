@@ -2,6 +2,9 @@ name: Settings Screenshots
 
 on:
   workflow_dispatch:
+  # Temporary: run the shots from this branch while main stays untouched.
+  push:
+    branches: ['feat/home-v3-one-door']
   pull_request:
     branches: ['main']
     types: [labeled, synchronize]
@@ -11,7 +14,7 @@ permissions:
 
 jobs:
   shots:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'screenshots')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'screenshots')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
