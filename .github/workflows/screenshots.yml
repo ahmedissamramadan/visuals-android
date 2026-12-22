@@ -2,6 +2,9 @@ name: Settings Screenshots
 
 on:
   workflow_dispatch:
+  # Temporary: run on the v3 branch so the shots land without touching main.
+  push:
+    branches: ['feat/home-v3-one-door']
   pull_request:
     branches: ['main']
     types: [labeled, synchronize]
@@ -11,7 +14,7 @@ permissions:
 
 jobs:
   shots:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'screenshots')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'screenshots')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +64,19 @@ jobs:
             adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang en || true
             sleep 15
             adb exec-out screencap -p > shots/home-en.png || true
+            adb shell am force-stop com.ahmedramadan.visuals || true
+            # Scrolled, so the running, waiting and done groups sit in one frame.
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang ar || true
+            sleep 15
+            adb shell input swipe 540 1800 540 700 300 || true
+            sleep 3
+            adb exec-out screencap -p > shots/home-state-ar.png || true
+            adb shell am force-stop com.ahmedramadan.visuals || true
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang en || true
+            sleep 15
+            adb shell input swipe 540 1800 540 700 300 || true
+            sleep 3
+            adb exec-out screencap -p > shots/home-state-en.png || true
             adb shell am force-stop com.ahmedramadan.visuals || true
             # The state block with nothing recorded, so both ends of it are on record.
             adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang ar --es debug_state empty || true
