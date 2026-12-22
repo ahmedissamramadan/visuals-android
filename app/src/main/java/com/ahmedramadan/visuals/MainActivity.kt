@@ -84,6 +84,9 @@ class MainActivity : ComponentActivity() {
                 "ar" -> SettingsStore.setLanguage(this, AppLanguage.AR)
             }
         }
+        // Debug-only hooks so CI can open the portal, and one property inside it, to photograph them.
+        val debugTab = if (BuildConfig.DEBUG) intent.getStringExtra("debug_tab") else null
+        val debugPortal = if (BuildConfig.DEBUG) intent.getStringExtra("debug_portal") else null
         setContent {
             // 0=Obsidian, 1=Acid (#D5FF5F), 2=Warm Paper, 3=Cobalt (#244BEE)
             val appContext = LocalContext.current
@@ -126,6 +129,8 @@ class MainActivity : ComponentActivity() {
                     ArtelligenceApp(
                         pal = pal,
                         openSettingsInitially = debugSettings,
+                        initialTab = debugTab,
+                        initialPortal = debugPortal,
                         themeMode = themeMode,
                         onThemeModeChange = {
                             themeMode = it
@@ -144,7 +149,9 @@ fun ArtelligenceApp(
     pal: ArtPalette,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
-    openSettingsInitially: Boolean = false
+    openSettingsInitially: Boolean = false,
+    initialTab: String? = null,
+    initialPortal: String? = null
 ) {
     val client = remember { OkHttpClient() }
     val scope = rememberCoroutineScope()
@@ -181,11 +188,12 @@ fun ArtelligenceApp(
     var offers by remember { mutableStateOf<List<ServiceOfferItem>>(emptyList()) }
     var products by remember { mutableStateOf<List<DigitalProductItem>>(emptyList()) }
 
-    // Public Navigation: 0=Home, 1=Solutions, 2=Proof, 3=Mind, 4=Lab
-    var publicTab by rememberSaveable { mutableStateOf(0) }
     val prefs = remember { context.getSharedPreferences("artelligence_prefs", Context.MODE_PRIVATE) }
-    var showSettingsDialog by remember { mutableStateOf(false) }
     var showcaseMode by remember { mutableStateOf(prefs.getBoolean("showcaseMode", false)) }
+    // Public Navigation: 0=Home, 1=Solutions, 2=Proof, 3=Mind, 4=Lab, last=Portal
+    val portalTabIndex = if (showcaseMode) 5 else 3
+    var publicTab by rememberSaveable { mutableStateOf(if (initialTab == "portal") portalTabIndex else 0) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
     var showMorningBrief by remember { mutableStateOf(prefs.getBoolean("showMorningBrief", true)) }
     var calmMode by remember { mutableStateOf(prefs.getBoolean("calmMode", true)) }
     var myIdeas by remember {
@@ -762,13 +770,15 @@ fun ArtelligenceApp(
                                 R.drawable.ic_art_automation to tr(Str.SOLUTIONS),
                                 R.drawable.ic_art_work to tr(Str.PROOF),
                                 R.drawable.ic_art_knowledge to tr(Str.MIND),
-                                R.drawable.ic_art_agents to tr(Str.LAB)
+                                R.drawable.ic_art_agents to tr(Str.LAB),
+                                R.drawable.ic_art_portal to tr(Str.PORTAL_SECTION)
                             )
                         } else {
                             listOf(
                                 R.drawable.ic_art_home to tr(Str.TODAY),
                                 R.drawable.ic_art_automation to tr(Str.MY_OS),
-                                R.drawable.ic_art_knowledge to tr(Str.MIND_2)
+                                R.drawable.ic_art_knowledge to tr(Str.MIND_2),
+                                R.drawable.ic_art_portal to tr(Str.PORTAL_SECTION)
                             )
                         }
                         tabs.forEachIndexed { idx, (icoRes, lbl) ->
@@ -1332,8 +1342,12 @@ fun ArtelligenceApp(
                         }
                     }
                 } else {
-                    // PUBLIC UNIFIED ARTELLIGENCE SUPER-APP (5 TABS)
-                    val activePublicTab = if (!showcaseMode && publicTab == 2) 3 else publicTab
+                    // PUBLIC UNIFIED ARTELLIGENCE SUPER-APP (5 TABS + THE PORTAL)
+                    val activePublicTab = when {
+                        publicTab == portalTabIndex -> 5
+                        !showcaseMode && publicTab == 2 -> 3
+                        else -> publicTab
+                    }
                     when (activePublicTab) {
                         0 -> {
                             // TAB 0: Calm, Breathable Command Home + Morning Brief
@@ -1774,6 +1788,15 @@ fun ArtelligenceApp(
                                     }
                                 }
                             }
+                        }
+                        5 -> {
+                            // THE PORTAL: every live property opens inside the app, in the app's own language.
+                            PortalTab(
+                                pal = pal,
+                                language = language,
+                                initialPropertyId = initialPortal,
+                                onOpenExternal = { url -> openUrl(url) }
+                            )
                         }
                     }
                 }

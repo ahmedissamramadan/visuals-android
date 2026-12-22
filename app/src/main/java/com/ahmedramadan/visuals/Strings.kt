@@ -243,7 +243,26 @@ internal enum class Str(val ar: String, val en: String) {
     PROOF_VAULT_COUNT("خزينة الأدلة (%s)", "Proof Vault (%s)"),
     VISUAL_ARCHIVE_COUNT("المتحف والمجموعات (%s)", "Visual Archive (%s)"),
     SME_AUTOMATION_READINESS("فحص جاهزية شركتك للأتمتة (%s / 6)", "SME Automation Readiness (%s / 6)"),
-    CONFIRM_DELETE_COLLECTION_BODY("هل أنت متأكد من حذف \"%s\" نهائياً؟ سيتم تسجيل العملية في سجل التدقيق.", "Permanently delete \"%s\"?");
+    CONFIRM_DELETE_COLLECTION_BODY("هل أنت متأكد من حذف \"%s\" نهائياً؟ سيتم تسجيل العملية في سجل التدقيق.", "Permanently delete \"%s\"?"),
+
+    // Portal: the live properties and the reader that opens them inside the app
+    PORTAL_SECTION("البوابة", "Portal"),
+    PORTAL_INTRO("كل حاجة لايف في مكان واحد، من غير ما تدور على لينكات.", "Everything live in one place, without hunting for links."),
+    PORTAL_GROUP_MUSEUM("المتحف والمجموعات", "Museum and collections"),
+    PORTAL_GROUP_HUB("البوابة والعرض", "Hub and deck"),
+    PORTAL_GROUP_BOARD("اللوحة", "Board"),
+    PORTAL_OPENING("جاري الفتح...", "Opening..."),
+    PORTAL_RETRY("جرب تاني", "Try again"),
+    PORTAL_OPEN_IN_BROWSER("افتح في المتصفح", "Open in browser"),
+    PORTAL_BACK("رجوع", "Back"),
+    PORTAL_RELOAD("تحديث", "Reload"),
+    PORTAL_BOARD_TITLE("لوحة الحالة", "Status board"),
+    PORTAL_BOARD_LIVE("افتح اللوحة الحية على جيت هاب", "Open the live board on GitHub"),
+    PORTAL_HINT_OFFLINE("اتأكد من النت وجرب تاني، أو افتح الصفحة في المتصفح.", "Check your connection and try again, or open the page in the browser."),
+    PORTAL_ERR_OFFLINE("مفيش اتصال بالنت أو العنوان مش موجود.", "No connection, or the address was not found."),
+    PORTAL_ERR_TIMEOUT("الاتصال بطيء أو مقطوع.", "The connection is slow or dropped."),
+    PORTAL_ERR_GENERIC("الصفحة مفتحتش (كود %s).", "The page did not load (code %s)."),
+    PORTAL_ERR_MISSING("ملف اللوحة مش موجود جوه التطبيق.", "The board file is missing from the app.");
 
     /** The text of this entry in [language], with [args] filling its %s placeholders. */
     fun text(language: AppLanguage, vararg args: Any?): String {
