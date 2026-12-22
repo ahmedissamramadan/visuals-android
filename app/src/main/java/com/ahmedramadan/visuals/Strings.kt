@@ -262,7 +262,31 @@ internal enum class Str(val ar: String, val en: String) {
     PORTAL_ERR_OFFLINE("مفيش اتصال بالنت أو العنوان مش موجود.", "No connection, or the address was not found."),
     PORTAL_ERR_TIMEOUT("الاتصال بطيء أو مقطوع.", "The connection is slow or dropped."),
     PORTAL_ERR_GENERIC("الصفحة مفتحتش (كود %s).", "The page did not load (code %s)."),
-    PORTAL_ERR_MISSING("ملف اللوحة مش موجود جوه التطبيق.", "The board file is missing from the app.");
+    PORTAL_ERR_MISSING("ملف اللوحة مش موجود جوه التطبيق.", "The board file is missing from the app."),
+
+    // Home v3: the command box, the real state under it, and the doors below
+    HOME_COMMAND_TITLE("اطلب أي حاجة", "Ask for anything"),
+    HOME_COMMAND_PLACEHOLDER("اكتب طلبك بالعربي…", "Type your request…"),
+    HOME_COMMAND_SEND("ابعت للمساعد", "Send to the assistant"),
+    HOME_COMMAND_CLEAR("مسح", "Clear"),
+    HOME_COMMAND_OPENED("فتحت تيليجرام والرسالة جاهزة. اضغط إرسال من هناك.", "Telegram is open with your text ready. Tap send there."),
+    HOME_COMMAND_COPIED("اتنسخت. افتح تيليجرام والصقها.", "Copied. Open Telegram and paste it."),
+    HOME_COMMAND_EMPTY("اكتب طلبك الأول.", "Type your request first."),
+    HOME_STATE_TITLE("الحالة دلوقتي", "Right now"),
+    HOME_STATE_LOADING("بجيب الحالة…", "Loading the state…"),
+    HOME_STATE_EMPTY("مفيش حاجة مسجلة دلوقتي.", "Nothing recorded right now."),
+    HOME_STATE_OFFLINE("الحالة مش وصلت. دي آخر نسخة محفوظة.", "The state did not load. This is the last saved copy."),
+    HOME_STATE_RUNNING("شغال", "Running"),
+    HOME_STATE_WAITING("مستني منك", "Waiting on you"),
+    HOME_STATE_DONE_TODAY("خلص النهاردة", "Done today"),
+    HOME_STATE_DONE_LAST("خلص آخر تحديث", "Done last update"),
+    HOME_STATE_UPDATED("آخر تحديث %s", "Updated %s"),
+    HOME_OPEN_BOARD("اللوحة الكاملة", "The full board"),
+    HOME_DOORS("كل حاجة تانية", "Everything else"),
+    HOME_PORTAL_DOOR_SUB("المجموعات واللوحة والعرض", "Collections, board and deck"),
+    HOME_ABOUT_TOGGLE("عن المنصة", "About the platform"),
+    HOME_ABOUT_SHOW("اعرض", "Show"),
+    HOME_ABOUT_HIDE("اخفي", "Hide");
 
     /** The text of this entry in [language], with [args] filling its %s placeholders. */
     fun text(language: AppLanguage, vararg args: Any?): String {
