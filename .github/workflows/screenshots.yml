@@ -30,7 +30,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
-      - name: Capture settings, home and portal screens
+      - name: Capture settings, home, state and portal screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -61,6 +61,15 @@ jobs:
             adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang en || true
             sleep 15
             adb exec-out screencap -p > shots/home-en.png || true
+            adb shell am force-stop com.ahmedramadan.visuals || true
+            # The state block with nothing recorded, so both ends of it are on record.
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang ar --es debug_state empty || true
+            sleep 15
+            adb exec-out screencap -p > shots/home-empty-ar.png || true
+            adb shell am force-stop com.ahmedramadan.visuals || true
+            adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang en --es debug_state empty || true
+            sleep 15
+            adb exec-out screencap -p > shots/home-empty-en.png || true
             adb shell am force-stop com.ahmedramadan.visuals || true
             adb shell am start -W -n com.ahmedramadan.visuals/.MainActivity --es debug_lang ar --es debug_tab portal || true
             sleep 15
