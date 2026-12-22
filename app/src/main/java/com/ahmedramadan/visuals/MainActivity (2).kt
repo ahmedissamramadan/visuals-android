@@ -1,0 +1,1809 @@
+package com.ahmedramadan.visuals
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.Base64
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+class AppViewModel : ViewModel() {
+    var accessToken: String? = null
+    var adminId: String? = null
+    var adminName: String = "admin"
+}
+
+internal const val SUPABASE_URL = "https://owlglaqltdniywcprzab.supabase.co"
+internal const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93bGdsYXFsdGRuaXl3Y3ByemFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNTY2NDgsImV4cCI6MjExMDkzMjY0OH0._Y7iR4YU7z10-TOkRHSYC_466_5pJ3mFSYjRqGgbWGo"
+private const val HEADSHOT_URL = "https://owlglaqltdniywcprzab.supabase.co/storage/v1/object/public/visuals/brand/ahmed-headshot-480.webp"
+
+internal val DangerRed = Color(0xFFEF4444)
+internal val GreenOk = Color(0xFF10B981)
+
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Debug-only hooks so CI can open the settings screen in a chosen language.
+        val debugSettings = BuildConfig.DEBUG && intent.getBooleanExtra("debug_settings", false)
+        if (BuildConfig.DEBUG) {
+            when (intent.getStringExtra("debug_lang")) {
+                "en" -> SettingsStore.setLanguage(this, AppLanguage.EN)
+                "ar" -> SettingsStore.setLanguage(this, AppLanguage.AR)
+            }
+        }
+        // Debug-only hooks so CI can open the portal, and one property inside it, to photograph them.
+        val debugTab = if (BuildConfig.DEBUG) intent.getStringExtra("debug_tab") else null
+        val debugPortal = if (BuildConfig.DEBUG) intent.getStringExtra("debug_portal") else null
+        setContent {
+            // 0=Obsidian, 1=Acid (#D5FF5F), 2=Warm Paper, 3=Cobalt (#244BEE)
+            val appContext = LocalContext.current
+            var themeMode by remember { mutableStateOf(SettingsStore.themeMode(appContext)) }
+            val darkBySystem = isSystemInDarkTheme()
+            val isDark = when (themeMode) {
+                ThemeMode.LIGHT, ThemeMode.COBALT -> false
+                ThemeMode.DARK, ThemeMode.ACID -> true
+                ThemeMode.SYSTEM -> darkBySystem
+            }
+            val pal = when (themeMode) {
+                ThemeMode.LIGHT -> PaperPalette
+                ThemeMode.DARK -> ObsidianPalette
+                ThemeMode.ACID -> AcidPalette
+                ThemeMode.COBALT -> CobaltPalette
+                ThemeMode.SYSTEM -> if (darkBySystem) ObsidianPalette else PaperPalette
+            }
+            val scheme = if (isDark) {
+                darkColorScheme(
+                    background = pal.bg,
+                    surface = pal.surface,
+                    primary = pal.accent,
+                    onPrimary = pal.onAccent,
+                    onBackground = pal.text,
+                    onSurface = pal.text
+                )
+            } else {
+                lightColorScheme(
+                    background = pal.bg,
+                    surface = pal.surface,
+                    primary = pal.accent,
+                    onPrimary = pal.onAccent,
+                    onBackground = pal.text,
+                    onSurface = pal.text
+                )
+            }
+
+            MaterialTheme(colorScheme = scheme) {
+                Surface(modifier = Modifier.fillMaxSize(), color = pal.bg) {
+                    ArtelligenceApp(
+                        pal = pal,
+                        openSettingsInitially = debugSettings,
+                        initialTab = debugTab,
+                        initialPortal = debugPortal,
+                        themeMode = themeMode,
+                        onThemeModeChange = {
+                            themeMode = it
+                            SettingsStore.setThemeMode(appContext, it)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ArtelligenceApp(
+    pal: ArtPalette,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    openSettingsInitially: Boolean = false,
+    initialTab: String? = null,
+    initialPortal: String? = null
+) {
+    val client = remember { OkHttpClient() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val vm: AppViewModel = viewModel()
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        LeadAlerts.ensureChannel(context)
+        if (SettingsStore.notificationsEnabled(context)) {
+            LeadAlerts.schedule(context)
+            if (Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    var language by remember { mutableStateOf(SettingsStore.language(context)) }
+    val isAr = language == AppLanguage.AR
+    var showSettingsScreen by remember { mutableStateOf(openSettingsInitially) }
+    var notificationsOn by remember { mutableStateOf(SettingsStore.notificationsEnabled(context)) }
+    val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
+        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+    fun tr(key: Str, vararg args: Any?) = key.text(if (isAr) AppLanguage.AR else AppLanguage.EN, *args)
+
+    // Cloud Data
+    var collections by remember { mutableStateOf<List<CollectionItem>>(emptyList()) }
+    var works by remember { mutableStateOf<List<WorkItem>>(emptyList()) }
+    var caseStudies by remember { mutableStateOf<List<CaseStudyItem>>(emptyList()) }
+    var mindNotes by remember { mutableStateOf<List<MindNoteItem>>(emptyList()) }
+    var offers by remember { mutableStateOf<List<ServiceOfferItem>>(emptyList()) }
+    var products by remember { mutableStateOf<List<DigitalProductItem>>(emptyList()) }
+
+    val prefs = remember { context.getSharedPreferences("artelligence_prefs", Context.MODE_PRIVATE) }
+    var showcaseMode by remember { mutableStateOf(prefs.getBoolean("showcaseMode", false)) }
+    // Public Navigation: 0=Home, 1=Solutions, 2=Proof, 3=Mind, 4=Lab, last=Portal
+    val portalTabIndex = if (showcaseMode) 5 else 3
+    var publicTab by rememberSaveable { mutableStateOf(if (initialTab == "portal") portalTabIndex else 0) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+    var showMorningBrief by remember { mutableStateOf(prefs.getBoolean("showMorningBrief", true)) }
+    var calmMode by remember { mutableStateOf(prefs.getBoolean("calmMode", true)) }
+    var myIdeas by remember {
+        mutableStateOf(
+            (prefs.getString("myIdeas", "") ?: "")
+                .split("\n")
+                .filter { it.isNotBlank() }
+        )
+    }
+    var newIdeaText by rememberSaveable { mutableStateOf("") }
+    var updateStatus by remember { mutableStateOf("") }
+    var updateDownloadUrl by remember { mutableStateOf("") }
+    var briefDate by remember { mutableStateOf("") }
+    var briefItems by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
+    var briefRefreshTrigger by remember { mutableStateOf(0) }
+
+    LaunchedEffect(briefRefreshTrigger) {
+        withContext(Dispatchers.IO) {
+            try {
+                val req = Request.Builder().url("https://ahmedissamramadan.github.io/artelligence-portal/data/morning-brief.json").build()
+                OkHttpClient().newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val json = JSONObject(resp.body?.string() ?: "{}")
+                        briefDate = json.optString("date", "")
+                        val arr = json.optJSONArray("items") ?: JSONArray()
+                        val list = mutableListOf<Triple<String, String, String>>()
+                        for (i in 0 until arr.length()) {
+                            val obj = arr.getJSONObject(i)
+                            list.add(Triple(obj.optString("title"), obj.optString("category"), obj.optString("url")))
+                        }
+                        briefItems = list
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+    var proofSubTab by rememberSaveable { mutableStateOf(0) } // 0=CaseStudies, 1=Collections
+    var mindSubTab by rememberSaveable { mutableStateOf(0) } // 0=MindNotes, 1=AIPyramid, 2=Academy
+    var labSubTab by rememberSaveable { mutableStateOf(0) } // 0=Quiz, 1=Readiness, 2=Connect
+
+    var viewingCollection by remember { mutableStateOf<CollectionItem?>(null) }
+    var viewingWork by remember { mutableStateOf<WorkItem?>(null) }
+    var showFullPhotoArchive by remember { mutableStateOf(false) }
+
+    // Solutions & Calculator State
+    var useUsd by rememberSaveable { mutableStateOf(false) }
+    var missedWeekly by rememberSaveable { mutableStateOf(12f) }
+    var avgOrderVal by rememberSaveable { mutableStateOf("15000") }
+    var tdName by rememberSaveable { mutableStateOf("") }
+    var tdCompany by rememberSaveable { mutableStateOf("") }
+    var tdUrl by rememberSaveable { mutableStateOf("") }
+    var tdContact by rememberSaveable { mutableStateOf("") }
+    var tdFeedback by remember { mutableStateOf("") }
+
+    // AI Pyramid Self-Reflection
+    val pyrScores = remember { mutableStateListOf(4f, 4f, 4f, 4f, 4f) }
+
+    // Business Readiness Check
+    val readinessChecks = remember { mutableStateListOf(false, false, false, false, false, false) }
+
+    // Challenge (Human or AI?)
+    var gameRounds by remember { mutableStateOf<List<WorkItem>>(emptyList()) }
+    var gameIdx by remember { mutableStateOf(0) }
+    var gameScore by remember { mutableStateOf(0) }
+    var gameAnswered by remember { mutableStateOf<Boolean?>(null) }
+
+    // Direct Connect Form
+    var inqName by rememberSaveable { mutableStateOf("") }
+    var inqContact by rememberSaveable { mutableStateOf("") }
+    var inqMsg by rememberSaveable { mutableStateOf("") }
+    var inqStatus by remember { mutableStateOf("") }
+
+    // Admin Studio State
+    var showAdminScreen by rememberSaveable { mutableStateOf(false) }
+    var accessToken by remember { mutableStateOf(vm.accessToken) }
+    var currentAdminId by remember { mutableStateOf(vm.adminId) }
+    var currentAdminName by remember { mutableStateOf(vm.adminName) }
+    LaunchedEffect(accessToken, currentAdminId, currentAdminName) {
+        vm.accessToken = accessToken
+        vm.adminId = currentAdminId
+        vm.adminName = currentAdminName
+    }
+    var username by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var loginError by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    // Admin Tabs: 0=CRM, 1=Proof&Sets, 2=Works&Upload, 3=Content4Gate, 4=Inbox&Audit
+    var adminTab by rememberSaveable { mutableStateOf(0) }
+    var editingWork by remember { mutableStateOf<WorkItem?>(null) }
+    var confirmDeleteCol by remember { mutableStateOf<CollectionItem?>(null) }
+    var crmDeals by remember { mutableStateOf<List<CrmDealItem>>(emptyList()) }
+    var teardownReqs by remember { mutableStateOf<List<TeardownReqItem>>(emptyList()) }
+    var contentItems by remember { mutableStateOf<List<ContentItem>>(emptyList()) }
+    var comments by remember { mutableStateOf<List<CommentItem>>(emptyList()) }
+    var inquiries by remember { mutableStateOf<List<InquiryItem>>(emptyList()) }
+    var briefs by remember { mutableStateOf<List<BriefItem>>(emptyList()) }
+    var auditLogs by remember { mutableStateOf<List<AuditLogItem>>(emptyList()) }
+
+    // Admin Forms
+    var newCrmComp by remember { mutableStateOf("") }
+    var newCrmPerson by remember { mutableStateOf("") }
+    var newCrmEgp by remember { mutableStateOf("40000") }
+
+    var newCpTitle by remember { mutableStateOf("") }
+    var newCpHook by remember { mutableStateOf("") }
+    var newCpProof by remember { mutableStateOf("") }
+    var cpStatusMsg by remember { mutableStateOf("") }
+
+    var selectedColIndex by remember { mutableStateOf(0) }
+    var selectedOrigin by remember { mutableStateOf("camera") }
+    var uploadTitleAr by remember { mutableStateOf("") }
+    var uploadTitleEn by remember { mutableStateOf("") }
+    var uploadStatus by remember { mutableStateOf("") }
+
+    var newNoteAr by remember { mutableStateOf("") }
+    var newNoteEn by remember { mutableStateOf("") }
+    var newNoteBodyAr by remember { mutableStateOf("") }
+    var newNoteBodyEn by remember { mutableStateOf("") }
+
+    var newColSlug by remember { mutableStateOf("") }
+    var newColAr by remember { mutableStateOf("") }
+    var newColEn by remember { mutableStateOf("") }
+
+    var updateVersion by remember { mutableStateOf<String?>(null) }
+    var updateApkUrl by remember { mutableStateOf<String?>(null) }
+    var toastMsg by remember { mutableStateOf("") }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var offlineMode by remember { mutableStateOf(false) }
+
+    fun openUrl(url: String) = AppActions.openUrl(context, url)
+
+    fun copyAndShareText(text: String) = AppActions.copyAndShareText(context, text)
+
+
+    fun startChallenge(pool: List<WorkItem>) {
+        val cams = pool.filter { it.isPublished && it.origin == "camera" }.shuffled().take(5)
+        val ais = pool.filter { it.isPublished && it.origin == "ai" }.shuffled().take(5)
+        gameRounds = (cams + ais).shuffled()
+        gameIdx = 0
+        gameScore = 0
+        gameAnswered = null
+    }
+
+    fun signOut() {
+        accessToken?.let { DeviceTokens.unregister(context, it) }
+        accessToken = null
+        currentAdminId = null
+        currentAdminName = "admin"
+        SessionStore.clear(context)
+    }
+
+    suspend fun applyProfile(token: String, userId: String?) {
+        if (userId.isNullOrBlank()) return
+        val row = fetchProfile(token, userId) ?: return
+        val name = row.optString("display_name", "")
+        if (name.isNotBlank()) currentAdminName = name
+    }
+
+    suspend fun restoreSession(): Boolean {
+        if (accessToken != null) return true
+        val refreshToken = SessionStore.readRefreshToken(context) ?: return false
+        val result = try {
+            authRefresh(refreshToken)
+        } catch (_: Exception) {
+            false to JSONObject()
+        }
+        if (!result.first) {
+            SessionStore.clear(context)
+            return false
+        }
+        val json = result.second
+        val token = json.optString("access_token", "")
+        if (token.isBlank()) {
+            SessionStore.clear(context)
+            return false
+        }
+        accessToken = token
+        currentAdminId = json.optJSONObject("user")?.optString("id")
+        SessionStore.saveRefreshToken(context, json.optString("refresh_token", refreshToken))
+        DeviceTokens.registerCurrent(context, token)
+        return true
+    }
+
+    suspend fun loadAllData(token: String? = accessToken) {
+        withContext(Dispatchers.IO) {
+            try {
+                val repo = DataRepository(context, token)
+
+                val colFilter = if (token != null) "" else "&is_published=eq.true"
+                val colArr = repo.getJson("collections?select=id,slug,category,title_en,title_ar,description_en,description_ar,medium_en,medium_ar,is_published$colFilter&order=sort_order", "collections")
+                val cList = mutableListOf<CollectionItem>()
+                for (i in 0 until colArr.length()) { cList.add(parseCollection(colArr.getJSONObject(i))) }
+                collections = cList
+                viewingCollection?.let { vc -> viewingCollection = cList.find { it.id == vc.id } }
+
+                val workFilter = if (token != null) "" else "&is_published=eq.true"
+                val wList = mutableListOf<WorkItem>()
+                val pageSize = 500
+                var offset = 0
+                while (true) {
+                    val workArr = repo.getJson("works?select=id,slug,title_en,title_ar,origin,chapter,collection_id,image_urls,is_published,is_featured,is_curated,quality_score$workFilter&order=sort_order.asc,id.asc&limit=$pageSize&offset=$offset", "works_$offset")
+                    for (i in 0 until workArr.length()) { wList.add(parseWork(workArr.getJSONObject(i))) }
+                    if (workArr.length() < pageSize || offset > 5000) break
+                    offset += pageSize
+                }
+                works = wList
+                if (gameRounds.isEmpty() && wList.isNotEmpty()) startChallenge(wList)
+
+                val csFilter = if (token != null) "" else "&is_published=eq.true"
+                val csArr = repo.getJson("case_studies?select=*$csFilter&order=sort_order", "case_studies")
+                val csList = mutableListOf<CaseStudyItem>()
+                for (i in 0 until csArr.length()) { csList.add(parseCaseStudy(csArr.getJSONObject(i))) }
+                caseStudies = csList
+
+                val offArr = repo.getJson("services_offers?select=*&is_active=eq.true&order=step_order", "services_offers")
+                val offList = mutableListOf<ServiceOfferItem>()
+                for (i in 0 until offArr.length()) { offList.add(parseOffer(offArr.getJSONObject(i))) }
+                offers = offList
+
+                val prodArr = repo.getJson("digital_products?select=*&is_published=eq.true&order=sort_order", "digital_products")
+                val prodList = mutableListOf<DigitalProductItem>()
+                for (i in 0 until prodArr.length()) { prodList.add(parseProduct(prodArr.getJSONObject(i))) }
+                products = prodList
+
+                val mnArr = repo.getJson("mind_notes?select=*&is_published=eq.true&order=sort_order", "mind_notes")
+                val mnList = mutableListOf<MindNoteItem>()
+                for (i in 0 until mnArr.length()) { mnList.add(parseMindNote(mnArr.getJSONObject(i))) }
+                mindNotes = mnList
+
+                if (token != null) {
+                    val crmArr = repo.getJson("crm_deals?select=*&order=created_at.desc", "crm_deals")
+                    val crmList = mutableListOf<CrmDealItem>()
+                    for (i in 0 until crmArr.length()) { crmList.add(parseCrmDeal(crmArr.getJSONObject(i))) }
+                    crmDeals = crmList
+
+                    val tdArr = repo.getJson("teardown_requests?select=*&order=created_at.desc", "teardown_requests")
+                    val tdList = mutableListOf<TeardownReqItem>()
+                    for (i in 0 until tdArr.length()) { tdList.add(parseTeardownReq(tdArr.getJSONObject(i))) }
+                    teardownReqs = tdList
+
+                    val cpArr = repo.getJson("content_pipeline?select=*&order=created_at.desc", "content_pipeline")
+                    val cpList = mutableListOf<ContentItem>()
+                    for (i in 0 until cpArr.length()) { cpList.add(parseContentItem(cpArr.getJSONObject(i))) }
+                    contentItems = cpList
+
+                    val comArr = repo.getJson("comments?select=id,body,is_hidden,profiles(display_name),works(title_en)&order=created_at.desc&limit=40", "comments")
+                    val comList = mutableListOf<CommentItem>()
+                    for (i in 0 until comArr.length()) { comList.add(parseComment(comArr.getJSONObject(i))) }
+                    comments = comList
+
+                    val inqArr = repo.getJson("inquiries?select=*&order=created_at.desc&limit=30", "inquiries")
+                    val inqList = mutableListOf<InquiryItem>()
+                    for (i in 0 until inqArr.length()) { inqList.add(parseInquiry(inqArr.getJSONObject(i))) }
+                    inquiries = inqList
+
+                    try {
+                        val brArr = repo.getJson("artelligence_client_briefs?select=*&order=created_at.desc&limit=30", "client_briefs")
+                        val brList = mutableListOf<BriefItem>()
+                        for (i in 0 until brArr.length()) { brList.add(parseBrief(brArr.getJSONObject(i))) }
+                        briefs = brList
+                    } catch (_: Exception) {}
+
+                    val logArr = repo.getJson("admin_audit_logs?select=id,admin_name,action,target_type,target_id,created_at&order=created_at.desc&limit=25", "audit_logs")
+                    val lList = mutableListOf<AuditLogItem>()
+                    for (i in 0 until logArr.length()) { lList.add(parseAuditLog(logArr.getJSONObject(i))) }
+                    auditLogs = lList
+                }
+                offlineMode = repo.usedCache
+                loadError = null
+            } catch (e: Exception) {
+                loadError = tr(Str.COULD_NOT_LOAD_DATA_CHECK_YOUR_CONNECTION)
+            }
+        }
+    }
+
+    suspend fun logAdminAction(token: String, action: String, targetType: String, targetId: String, details: JSONObject = JSONObject()) {
+        val adminId = currentAdminId ?: return
+        postAuditLog(token, adminId, currentAdminName, action, targetType, targetId, details)
+    }
+
+    LaunchedEffect(Unit) {
+        val restored = restoreSession()
+        loadAllData(accessToken)
+        if (restored) applyProfile(accessToken ?: "", currentAdminId)
+        withContext(Dispatchers.IO) {
+            try {
+                val pkgInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+                val currentVer = pkgInfo.versionName ?: "2.0.0"
+                val req = Request.Builder()
+                    .url("https://api.github.com/repos/ahmedissamramadan/visuals-android/releases/latest")
+                    .addHeader("Accept", "application/vnd.github+json")
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val json = JSONObject(resp.body?.string() ?: "{}")
+                        val tag = json.optString("tag_name", "").removePrefix("v")
+                        val assets = json.optJSONArray("assets")
+                        var dlUrl = json.optString("html_url", "https://github.com/ahmedissamramadan/visuals-android/releases/latest")
+                        if (assets != null && assets.length() > 0) {
+                            dlUrl = assets.getJSONObject(0).optString("browser_download_url", dlUrl)
+                            for (i in 0 until assets.length()) {
+                                val aObj = assets.getJSONObject(i)
+                                if (aObj.optString("name", "") == "Artelligence.apk") {
+                                    dlUrl = aObj.optString("browser_download_url", dlUrl)
+                                    break
+                                }
+                            }
+                        }
+                        if (tag.isNotBlank() && tag != currentVer) {
+                            updateVersion = tag
+                            updateApkUrl = dlUrl
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris: List<Uri> ->
+        val token = accessToken ?: return@rememberLauncherForActivityResult
+        if (uris.isEmpty() || collections.isEmpty()) return@rememberLauncherForActivityResult
+        val col = collections[selectedColIndex.coerceIn(0, collections.lastIndex)]
+
+        scope.launch {
+            isLoading = true
+            withContext(Dispatchers.IO) {
+                for ((idx, uri) in uris.withIndex()) {
+                    uploadStatus = tr(Str.UPLOADING_PROGRESS, idx + 1, uris.size)
+                    val input = context.contentResolver.openInputStream(uri) ?: continue
+                    val orig = BitmapFactory.decodeStream(input)
+                    input.close()
+                    if (orig == null) continue
+
+                    val slug = "work-${System.currentTimeMillis()}-${idx + 1}"
+                    val imageUrls = JSONObject()
+
+                    for (w in listOf(480, 1200, 2400)) {
+                        val scale = if (orig.width > w) w.toFloat() / orig.width else 1f
+                        val scaled = Bitmap.createScaledBitmap(orig, (orig.width * scale).toInt(), (orig.height * scale).toInt(), true)
+                        val out = ByteArrayOutputStream()
+                        val fmt = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+                        scaled.compress(fmt, 82, out)
+                        val bytes = out.toByteArray()
+
+                        val storagePath = "works/$slug/$w.webp"
+                        val upReq = Request.Builder()
+                            .url("$SUPABASE_URL/storage/v1/object/visuals/$storagePath")
+                            .post(bytes.toRequestBody("image/webp".toMediaType()))
+                            .addHeader("apikey", SUPABASE_ANON_KEY)
+                            .addHeader("Authorization", "Bearer $token")
+                            .addHeader("x-upsert", "true")
+                            .build()
+                        client.newCall(upReq).execute().close()
+                        imageUrls.put(w.toString(), "$SUPABASE_URL/storage/v1/object/public/visuals/$storagePath")
+                    }
+
+                    val blurBmp = Bitmap.createScaledBitmap(orig, 24, (24f * orig.height / orig.width).toInt().coerceAtLeast(1), true)
+                    val blurOut = ByteArrayOutputStream()
+                    val fmt = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+                    blurBmp.compress(fmt, 40, blurOut)
+                    val blurUrl = "data:image/webp;base64," + Base64.encodeToString(blurOut.toByteArray(), Base64.NO_WRAP)
+
+                    val tEn = uploadTitleEn.ifBlank { uploadTitleAr.ifBlank { "Work ${idx + 1}" } }
+                    val tAr = uploadTitleAr.ifBlank { tEn }
+                    val body = JSONObject().apply {
+                        put("slug", slug)
+                        put("collection_id", col.id)
+                        put("origin", selectedOrigin)
+                        put("media_type", "image")
+                        put("title_en", tEn)
+                        put("title_ar", tAr)
+                        put("image_urls", imageUrls)
+                        put("blur_data_url", blurUrl)
+                        put("width", orig.width)
+                        put("height", orig.height)
+                    }
+                    val insReq = Request.Builder()
+                        .url("$SUPABASE_URL/rest/v1/works")
+                        .post(body.toString().toRequestBody("application/json".toMediaType()))
+                        .addHeader("apikey", SUPABASE_ANON_KEY)
+                        .addHeader("Authorization", "Bearer $token")
+                        .build()
+                    client.newCall(insReq).execute().close()
+                    logAdminAction(token, "upload_work", "work", slug, JSONObject().put("collection", col.slug))
+                }
+                loadAllData(token)
+                uploadStatus = tr(Str.UPLOADED_WORKS, uris.size)
+            }
+            isLoading = false
+        }
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides if (isAr) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        BackHandler(enabled = editingWork != null || viewingWork != null || viewingCollection != null || showAdminScreen) {
+            when {
+                editingWork != null -> editingWork = null
+                viewingWork != null -> viewingWork = null
+                viewingCollection != null -> { viewingCollection = null; showFullPhotoArchive = false }
+                showAdminScreen -> showAdminScreen = false
+            }
+        }
+
+        val delCol = confirmDeleteCol
+        if (delCol != null) {
+            AlertDialog(
+                onDismissRequest = { confirmDeleteCol = null },
+                title = { Text(tr(Str.CONFIRM_DELETE_COLLECTION)) },
+                text = { Text(tr(Str.CONFIRM_DELETE_COLLECTION_BODY, if (isAr) delCol.titleAr else delCol.titleEn)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val token = accessToken ?: return@TextButton
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                restDelete("collections?id=eq.${delCol.id}", token)
+                                logAdminAction(token, "delete_collection", "collection", delCol.slug)
+                                loadAllData(token)
+                            }
+                            if (viewingCollection?.id == delCol.id) viewingCollection = null
+                            confirmDeleteCol = null
+                        }
+                    }) { Text(tr(Str.DELETE), color = DangerRed) }
+                },
+                dismissButton = { TextButton(onClick = { confirmDeleteCol = null }) { Text(tr(Str.CANCEL)) } }
+            )
+        }
+
+        if (showSettingsDialog) {
+            AppSettingsDialog(
+                pal = pal,
+                language = language,
+                showcaseMode = showcaseMode,
+                showMorningBrief = showMorningBrief,
+                calmMode = calmMode,
+                updateStatus = updateStatus,
+                updateDownloadUrl = updateDownloadUrl,
+                onDismiss = { showSettingsDialog = false },
+                onShowcaseChange = {
+                    showcaseMode = it
+                    prefs.edit().putBoolean("showcaseMode", it).apply()
+                    publicTab = 0
+                },
+                onMorningBriefChange = {
+                    showMorningBrief = it
+                    prefs.edit().putBoolean("showMorningBrief", it).apply()
+                },
+                onCalmChange = {
+                    calmMode = it
+                    prefs.edit().putBoolean("calmMode", it).apply()
+                },
+                onRefreshAll = {
+                    briefRefreshTrigger++
+                    scope.launch { loadAllData(accessToken) }
+                    showSettingsDialog = false
+                },
+                onCheckUpdates = {
+                    updateStatus = tr(Str.CHECKING_FOR_UPDATES)
+                    updateDownloadUrl = ""
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            try {
+                                val req = Request.Builder().url("https://api.github.com/repos/ahmedissamramadan/visuals-android/releases/latest").build()
+                                OkHttpClient().newCall(req).execute().use { resp ->
+                                    if (resp.isSuccessful) {
+                                        val json = JSONObject(resp.body?.string() ?: "{}")
+                                        val tag = json.optString("tag_name", "")
+                                        val assets = json.optJSONArray("assets")
+                                        val apkUrl = if (assets != null && assets.length() > 0) assets.getJSONObject(0).optString("browser_download_url", "") else ""
+                                        val fallbackUrl = json.optString("html_url", "https://github.com/ahmedissamramadan/visuals-android/releases")
+                                        updateDownloadUrl = apkUrl.ifEmpty { fallbackUrl }
+                                        updateStatus = tr(Str.LATEST_RELEASE, tag)
+                                    } else {
+                                        updateStatus = tr(Str.CHECK_FAILED, resp.code)
+                                    }
+                                }
+                            } catch (_: Exception) {
+                                updateStatus = tr(Str.COULD_NOT_REACH_GITHUB)
+                            }
+                        }
+                    }
+                },
+                onDownloadUpdate = { AppActions.openUrl(context, updateDownloadUrl) },
+                onToggleAdmin = {
+                    showAdminScreen = !showAdminScreen
+                    showSettingsDialog = false
+                }
+            )
+        }
+
+        if (showSettingsScreen) {
+            SettingsScreen(
+                pal = pal,
+                language = language,
+                themeMode = themeMode,
+                notificationsEnabled = notificationsOn,
+                notificationsAllowed = notificationsAllowed,
+                displayName = currentAdminName,
+                signedIn = accessToken != null,
+                onLanguage = {
+                    language = it
+                    SettingsStore.setLanguage(context, it)
+                },
+                onThemeMode = onThemeModeChange,
+                onNotifications = { enabled ->
+                    notificationsOn = enabled
+                    SettingsStore.setNotificationsEnabled(context, enabled)
+                    if (enabled) {
+                        LeadAlerts.ensureChannel(context)
+                        LeadAlerts.schedule(context)
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    } else {
+                        LeadAlerts.cancel(context)
+                    }
+                },
+                onAllowNotifications = {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+                onSignOut = {
+                    signOut()
+                    showSettingsScreen = false
+                },
+                onMoreOptions = {
+                    showSettingsScreen = false
+                    showSettingsDialog = true
+                },
+                onClose = { showSettingsScreen = false }
+            )
+        }
+
+        Scaffold(
+            containerColor = pal.bg,
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = pal.surface),
+                    navigationIcon = {
+                        when {
+                            editingWork != null -> TextButton(onClick = { editingWork = null }) { Text(tr(Str.BACK), color = pal.text) }
+                            viewingWork != null -> TextButton(onClick = { viewingWork = null }) { Text(tr(Str.BACK), color = pal.text) }
+                            viewingCollection != null -> TextButton(onClick = { viewingCollection = null; showFullPhotoArchive = false }) { Text(tr(Str.BACK), color = pal.text) }
+                            showAdminScreen -> TextButton(onClick = { showAdminScreen = false }) { Text(tr(Str.EXIT), color = pal.text) }
+                        }
+                    },
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(pal.card), contentAlignment = Alignment.Center) {
+                                Icon(painter = painterResource(R.drawable.ic_artelligence_symbol), contentDescription = null, tint = pal.accent, modifier = Modifier.size(22.dp))
+                            }
+                            Text(
+                                if (showAdminScreen) tr(Str.COMMAND_STUDIO) else "Artelligence",
+                                color = pal.text, fontWeight = FontWeight.Bold, fontSize = 17.sp
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showSettingsScreen = true }) {
+                            Icon(painter = painterResource(R.drawable.ic_art_settings), contentDescription = tr(Str.SETTINGS_TITLE), tint = pal.text, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                )
+            },
+            bottomBar = {
+                if (!showAdminScreen && viewingWork == null && viewingCollection == null) {
+                    NavigationBar(containerColor = pal.surface) {
+                        val tabs = if (showcaseMode) {
+                            listOf(
+                                R.drawable.ic_art_home to tr(Str.HOME),
+                                R.drawable.ic_art_automation to tr(Str.SOLUTIONS),
+                                R.drawable.ic_art_work to tr(Str.PROOF),
+                                R.drawable.ic_art_knowledge to tr(Str.MIND),
+                                R.drawable.ic_art_agents to tr(Str.LAB),
+                                R.drawable.ic_art_portal to tr(Str.PORTAL_SECTION)
+                            )
+                        } else {
+                            listOf(
+                                R.drawable.ic_art_home to tr(Str.TODAY),
+                                R.drawable.ic_art_automation to tr(Str.MY_OS),
+                                R.drawable.ic_art_knowledge to tr(Str.MIND_2),
+                                R.drawable.ic_art_portal to tr(Str.PORTAL_SECTION)
+                            )
+                        }
+                        tabs.forEachIndexed { idx, (icoRes, lbl) ->
+                            val isSel = publicTab == idx
+                            NavigationBarItem(
+                                selected = isSel,
+                                onClick = { publicTab = idx },
+                                icon = { Icon(painter = painterResource(icoRes), contentDescription = lbl, tint = if (isSel) pal.accent else pal.muted, modifier = Modifier.size(22.dp)) },
+                                label = { Text(lbl, fontSize = 10.sp) }
+                            )
+                        }
+                    }
+                } else if (showAdminScreen && accessToken != null && editingWork == null && viewingCollection == null) {
+                    NavigationBar(containerColor = pal.surface) {
+                        val tabs = listOf(
+                            R.drawable.ic_art_roi to "CRM",
+                            R.drawable.ic_art_work to tr(Str.SETS),
+                            R.drawable.ic_art_creative to tr(Str.WORKS_2),
+                            R.drawable.ic_art_strategy to tr(Str.CONTENT),
+                            R.drawable.ic_art_clients to tr(Str.INBOX),
+                            R.drawable.ic_art_home to tr(Str.PROGRESS)
+                        )
+                        tabs.forEachIndexed { idx, (icoRes, lbl) ->
+                            val isSel = adminTab == idx
+                            NavigationBarItem(
+                                selected = isSel,
+                                onClick = { adminTab = idx },
+                                icon = { Icon(painter = painterResource(icoRes), contentDescription = lbl, tint = if (isSel) pal.accent else pal.muted, modifier = Modifier.size(22.dp)) },
+                                label = { Text(lbl, fontSize = 9.sp) }
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(14.dp)) {
+                if (updateVersion != null && updateApkUrl != null) {
+                    Button(
+                        onClick = { openUrl(updateApkUrl!!) },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        shape = RoundedCornerShape(10.dp)
+                    ) { Text(tr(Str.UPDATE_AVAILABLE_TAP, updateVersion)) }
+                }
+                if (offlineMode) {
+                    Text(tr(Str.OFFLINE_SHOWING_DATA_CACHED_FROM_THE_LAST), color = pal.muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
+                }
+                // The backend being paused is not an emergency: one quiet grey line, and only on
+                // the screens that actually read from it. The portal and the board never touch it.
+                val portalIsOpen = !showAdminScreen && publicTab == portalTabIndex
+                if (loadError != null && !portalIsOpen) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(loadError!!, color = pal.muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { scope.launch { loadAllData(accessToken) } }) { Text(tr(Str.RETRY), color = pal.muted, fontSize = 11.sp) }
+                    }
+                }
+                if (toastMsg.isNotBlank()) {
+                    Text(toastMsg, color = GreenOk, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                }
+
+                val currentEdit = editingWork
+                val currentPreview = viewingWork
+                val currentCol = viewingCollection
+
+                if (currentEdit != null && accessToken != null) {
+                    var editAr by remember(currentEdit.id) { mutableStateOf(currentEdit.titleAr) }
+                    var editEn by remember(currentEdit.id) { mutableStateOf(currentEdit.titleEn) }
+                    var editOrigin by remember(currentEdit.id) { mutableStateOf(currentEdit.origin) }
+                    var editColId by remember(currentEdit.id) { mutableStateOf(currentEdit.collectionId) }
+                    var editPub by remember(currentEdit.id) { mutableStateOf(currentEdit.isPublished) }
+                    var editFeat by remember(currentEdit.id) { mutableStateOf(currentEdit.isFeatured) }
+
+                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AsyncImage(model = currentEdit.fullUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(12.dp)).background(pal.surface))
+                        OutlinedTextField(value = editAr, onValueChange = { editAr = it }, label = { Text(tr(Str.ARABIC_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = editEn, onValueChange = { editEn = it }, label = { Text(tr(Str.ENGLISH_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("camera" to tr(Str.CAMERA), "ai" to tr(Str.AI), "design" to tr(Str.DESIGN)).forEach { (orig, lbl) ->
+                                FilterChip(selected = editOrigin == orig, onClick = { editOrigin = orig }, label = { Text(lbl) })
+                            }
+                        }
+                        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            collections.forEach { col ->
+                                FilterChip(selected = editColId == col.id, onClick = { editColId = col.id }, label = { Text(if (isAr) col.titleAr else col.titleEn) })
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            FilterChip(selected = editPub, onClick = { editPub = !editPub }, label = { Text(if (editPub) tr(Str.LIVE) else tr(Str.HIDDEN)) })
+                            FilterChip(selected = editFeat, onClick = { editFeat = !editFeat }, label = { Text(if (editFeat) tr(Str.STAR) else tr(Str.STANDARD)) })
+                        }
+                        Button(
+                            onClick = {
+                                val token = accessToken ?: return@Button
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        val body = JSONObject().apply {
+                                            put("title_ar", editAr.trim()); put("title_en", editEn.trim())
+                                            put("origin", editOrigin); put("collection_id", editColId)
+                                            put("is_published", editPub); put("is_featured", editFeat)
+                                        }
+                                        restPatch("works?id=eq.${currentEdit.id}", token, body.toString())
+                                        logAdminAction(token, "update_work", "work", currentEdit.slug)
+                                        loadAllData(token)
+                                    }
+                                    editingWork = null
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp)
+                        ) { Text(tr(Str.SAVE_CHANGES)) }
+                        OutlinedButton(
+                            onClick = {
+                                val token = accessToken ?: return@OutlinedButton
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        restDelete("works?id=eq.${currentEdit.id}", token)
+                                        logAdminAction(token, "delete_work", "work", currentEdit.slug)
+                                        loadAllData(token)
+                                    }
+                                    editingWork = null
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)
+                        ) { Text(tr(Str.DELETE_PERMANENTLY)) }
+                    }
+                } else if (currentPreview != null) {
+                    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AsyncImage(model = currentPreview.fullUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF050507)))
+                        Text(if (isAr) currentPreview.titleAr.ifBlank { currentPreview.titleEn } else currentPreview.titleEn.ifBlank { currentPreview.titleAr }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = pal.text)
+                        Text("${currentPreview.origin.uppercase()} · ${currentPreview.qualityScore}%", color = pal.muted, fontSize = 13.sp)
+                        if (accessToken != null && showAdminScreen) {
+                            Button(onClick = { editingWork = currentPreview; viewingWork = null }, modifier = Modifier.fillMaxWidth()) {
+                                Text(tr(Str.EDIT_WORK))
+                            }
+                        }
+                    }
+                } else if (currentCol != null) {
+                    val baseWorks = works.filter { it.collectionId == currentCol.id }
+                    val colWorks = if (currentCol.slug == "photography" && !showFullPhotoArchive && !showAdminScreen) {
+                        baseWorks.filter { it.isCurated }
+                    } else baseWorks
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(if (isAr) currentCol.titleAr else currentCol.titleEn, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = pal.text)
+                            Text(if (isAr) currentCol.descAr else currentCol.descEn, fontSize = 13.sp, color = pal.muted)
+                            if (currentCol.slug == "photography" && !showAdminScreen) {
+                                OutlinedButton(onClick = { showFullPhotoArchive = !showFullPhotoArchive }) {
+                                    Text(if (showFullPhotoArchive) tr(Str.SHOW_36_SELECTED) else tr(Str.FULL_ARCHIVE, baseWorks.size))
+                                }
+                            }
+                            if (showAdminScreen && accessToken != null) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = {
+                                        val token = accessToken ?: return@Button
+                                        val nextPub = !currentCol.isPublished
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) {
+                                                val body = JSONObject().put("is_published", nextPub).toString()
+                                                restPatch("collections?id=eq.${currentCol.id}", token, body)
+                                                logAdminAction(token, if (nextPub) "publish_collection" else "hide_collection", "collection", currentCol.slug)
+                                                loadAllData(token)
+                                            }
+                                        }
+                                    }) { Text(if (currentCol.isPublished) tr(Str.HIDE) else tr(Str.PUBLISH)) }
+                                    OutlinedButton(onClick = { confirmDeleteCol = currentCol }, colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed)) {
+                                        Text(tr(Str.DELETE_2))
+                                    }
+                                }
+                            }
+                        }
+
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(colWorks) { w ->
+                                WorkRow(
+                                    w = w,
+                                    pal = pal,
+                                    isArabic = isAr,
+                                    onClick = {
+                                        if (showAdminScreen && accessToken != null) editingWork = w else viewingWork = w
+                                    }
+                                )
+                            }
+                        }
+                    }
+                } else if (showAdminScreen) {
+                    // EXECUTIVE COMMAND STUDIO
+                    if (accessToken == null) {
+                        SignInCard(
+                            pal = pal,
+                            isArabic = isAr,
+                            username = username,
+                            onUsernameChange = { username = it },
+                            password = password,
+                            onPasswordChange = { password = it },
+                            loginError = loginError,
+                            isLoading = isLoading,
+                            onSubmit = {
+                                scope.launch {
+                                    isLoading = true; loginError = null
+                                    val email = username.trim()
+                                    if (!email.contains("@")) {
+                                        loginError = tr(Str.USE_YOUR_FULL_EMAIL_ADDRESS_INSTEAD_OF_A_S)
+                                        isLoading = false
+                                        return@launch
+                                    }
+                                    val signIn = authPasswordSignIn(email, password)
+                                    val json = signIn.second
+                                    if (signIn.first && json.has("access_token")) {
+                                        val tok = json.getString("access_token")
+                                        currentAdminId = json.optJSONObject("user")?.optString("id")
+                                        currentAdminName = email.substringBefore("@")
+                                        SessionStore.saveRefreshToken(context, json.optString("refresh_token", ""))
+                                        applyProfile(tok, currentAdminId)
+                                        accessToken = tok
+                                        DeviceTokens.registerCurrent(context, tok)
+                                        loadAllData(tok)
+                                    } else loginError = tr(Str.INVALID_CREDENTIALS)
+                                    isLoading = false
+                                }
+                            }
+                        )
+                    } else {
+                        when (adminTab) {
+                            5 -> {
+                                SuperAppProgressScreen(
+                                    supabaseUrl = SUPABASE_URL,
+                                    anonKey = SUPABASE_ANON_KEY,
+                                    accessToken = accessToken,
+                                    actorName = currentAdminName,
+                                    isArabic = isAr,
+                                    bg = pal.bg,
+                                    surface = pal.surface,
+                                    card = pal.card,
+                                    border = pal.border,
+                                    text = pal.text,
+                                    muted = pal.muted,
+                                    accent = pal.accent,
+                                    onAccent = pal.onAccent
+                                )
+                            }
+                            0 -> {
+                                // TAB 0: Honest Mini-CRM & Teardown Queue
+                                CrmTab(
+                                    pal = pal,
+                                    language = language,
+                                    adminName = currentAdminName,
+                                    deals = crmDeals,
+                                    teardownRequests = teardownReqs,
+                                    draftCompany = newCrmComp,
+                                    draftPerson = newCrmPerson,
+                                    draftEgp = newCrmEgp,
+                                    onDraftCompany = { newCrmComp = it },
+                                    onDraftPerson = { newCrmPerson = it },
+                                    onDraftEgp = { newCrmEgp = it },
+                                    onSignOut = { signOut() },
+                                    onOpenUrl = { openUrl(it) },
+                                    onShare = { copyAndShareText(it) },
+                                    onAdvanceTeardown = { td ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val tdStatuses = listOf("new", "recording", "sent", "booked_call", "archived")
+                                            val nextSt = tdStatuses[(tdStatuses.indexOf(td.status) + 1) % tdStatuses.size]
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("teardown_requests?id=eq.${td.id}", token, JSONObject().put("status", nextSt).toString())
+                                                    logAdminAction(token, "update_teardown_status", "teardown_request", td.id)
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onAddDeal = {
+                                        val token = accessToken
+                                        if (token != null && newCrmComp.isNotBlank()) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    val body = JSONObject().put("company_name", newCrmComp.trim()).put("decision_maker", newCrmPerson.trim()).put("proposed_egp", newCrmEgp.toDoubleOrNull() ?: 40000.0).put("stage", "queued")
+                                                    restPost("crm_deals", token, body.toString())
+                                                    logAdminAction(token, "create_crm_deal", "crm_deal", newCrmComp.trim())
+                                                    loadAllData(token)
+                                                }
+                                                newCrmComp = ""; newCrmPerson = ""
+                                            }
+                                        }
+                                    },
+                                    onToggleSigned = { d ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val nextSign = !d.isSigned
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    val body = JSONObject().put("is_signed", nextSign).put("stage", if (nextSign) "signed" else "proposal_sent").put("signed_amount_egp", if (nextSign) d.proposedEgp else 0.0)
+                                                    restPatch("crm_deals?id=eq.${d.id}", token, body.toString())
+                                                    logAdminAction(token, if (nextSign) "mark_signed" else "unmark_signed", "crm_deal", d.companyName)
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onAdvanceStage = { d ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val stageList = listOf("queued", "teardown_sent", "followup_day3", "followup_day7", "call_15m_booked", "proposal_sent", "signed", "paused")
+                                            val nextStage = stageList[(stageList.indexOf(d.stage) + 1) % stageList.size]
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("crm_deals?id=eq.${d.id}", token, JSONObject().put("stage", nextStage).toString())
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                            1 -> {
+                                // TAB 1: Case Studies Anonymization Governance + Collections CRUD
+                                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    item { Text(tr(Str.CASE_STUDIES_ANONYMIZATION), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                                    items(caseStudies) { cs ->
+                                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(if (cs.isAnonymized && cs.anonTitleAr.isNotBlank()) cs.anonTitleAr else cs.titleAr, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text(if (cs.isAnonymized) tr(Str.ANONYMIZED_MODE) else tr(Str.NAMED_MODE), color = pal.muted, fontSize = 11.sp)
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Button(onClick = {
+                                                    val token = accessToken ?: return@Button
+                                                    val nextAnon = !cs.isAnonymized
+                                                    scope.launch {
+                                                        withContext(Dispatchers.IO) {
+                                                            restPatch("case_studies?id=eq.${cs.id}", token, JSONObject().put("is_anonymized", nextAnon).toString())
+                                                            logAdminAction(token, if (nextAnon) "anonymize_case_study" else "reveal_case_study", "case_study", cs.slug)
+                                                            loadAllData(token)
+                                                        }
+                                                    }
+                                                }) { Text(if (cs.isAnonymized) tr(Str.REVEAL_NAME) else tr(Str.ANONYMIZE), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = {
+                                                    val token = accessToken ?: return@OutlinedButton
+                                                    val nextPub = !cs.isPublished
+                                                    scope.launch {
+                                                        withContext(Dispatchers.IO) {
+                                                            restPatch("case_studies?id=eq.${cs.id}", token, JSONObject().put("is_published", nextPub).toString())
+                                                            logAdminAction(token, if (nextPub) "publish_case_study" else "hide_case_study", "case_study", cs.slug)
+                                                            loadAllData(token)
+                                                        }
+                                                    }
+                                                }) { Text(if (cs.isPublished) tr(Str.HIDE_2) else tr(Str.PUBLISH_2), fontSize = 11.sp) }
+                                            }
+                                        }
+                                    }
+
+                                    item { Spacer(Modifier.height(6.dp)); Text(tr(Str.COLLECTIONS_GOVERNANCE, collections.size), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+                                    item {
+                                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(tr(Str.NEW_COLLECTION), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            OutlinedTextField(value = newColSlug, onValueChange = { newColSlug = it }, label = { Text("Slug") }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newColAr, onValueChange = { newColAr = it }, label = { Text(tr(Str.ARABIC_TITLE_2)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = newColEn, onValueChange = { newColEn = it }, label = { Text(tr(Str.ENGLISH_TITLE_2)) }, modifier = Modifier.fillMaxWidth())
+                                            Button(onClick = {
+                                                val token = accessToken ?: return@Button
+                                                if (newColSlug.isBlank()) return@Button
+                                                scope.launch {
+                                                    withContext(Dispatchers.IO) {
+                                                        val slug = newColSlug.trim()
+                                                        val body = JSONObject().put("slug", slug).put("title_ar", newColAr.trim()).put("title_en", newColEn.trim()).put("year", 2026).put("sort_order", collections.size + 1).put("is_published", true)
+                                                        restPost("collections", token, body.toString())
+                                                        logAdminAction(token, "create_collection", "collection", slug)
+                                                        loadAllData(token)
+                                                    }
+                                                    newColSlug = ""; newColAr = ""; newColEn = ""
+                                                }
+                                            }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.CREATE_COLLECTION)) }
+                                        }
+                                    }
+                                    items(collections) { c ->
+                                        Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).clickable { viewingCollection = c }.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(if (isAr) c.titleAr else c.titleEn, fontWeight = FontWeight.SemiBold, color = if (c.isPublished) pal.text else pal.muted)
+                                                Text(if (c.isPublished) tr(Str.PUBLISHED_TAP_TO_INSPECT) else tr(Str.HIDDEN_TAP_TO_INSPECT), color = pal.muted, fontSize = 11.sp)
+                                            }
+                                            Row {
+                                                TextButton(onClick = {
+                                                    val token = accessToken ?: return@TextButton
+                                                    val nextPub = !c.isPublished
+                                                    scope.launch {
+                                                        withContext(Dispatchers.IO) {
+                                                            restPatch("collections?id=eq.${c.id}", token, JSONObject().put("is_published", nextPub).toString())
+                                                            logAdminAction(token, if (nextPub) "publish_collection" else "hide_collection", "collection", c.slug)
+                                                            loadAllData(token)
+                                                        }
+                                                    }
+                                                }) { Text(if (c.isPublished) tr(Str.HIDE_2) else tr(Str.PUBLISH_2)) }
+                                                TextButton(onClick = { confirmDeleteCol = c }) { Text(tr(Str.DEL), color = DangerRed) }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            2 -> {
+                                // TAB 2: Upload & Works Editor
+                                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    item {
+                                        Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(tr(Str.UPLOAD_WORKS_AUTO_WEBP), fontWeight = FontWeight.Bold)
+                                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                collections.forEachIndexed { idx, col ->
+                                                    FilterChip(selected = selectedColIndex == idx, onClick = { selectedColIndex = idx }, label = { Text(if (isAr) col.titleAr else col.titleEn) })
+                                                }
+                                            }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                listOf("camera" to tr(Str.CAMERA_2), "ai" to tr(Str.AI_2), "design" to tr(Str.DESIGN_2)).forEach { (o, l) ->
+                                                    FilterChip(selected = selectedOrigin == o, onClick = { selectedOrigin = o }, label = { Text(l) })
+                                                }
+                                            }
+                                            OutlinedTextField(value = uploadTitleAr, onValueChange = { uploadTitleAr = it }, label = { Text(tr(Str.ARABIC_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = uploadTitleEn, onValueChange = { uploadTitleEn = it }, label = { Text(tr(Str.ENGLISH_TITLE)) }, modifier = Modifier.fillMaxWidth())
+                                            Button(onClick = { picker.launch("image/*") }, enabled = !isLoading, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+                                                Text(if (isLoading) tr(Str.UPLOADING) else tr(Str.PICK_IMAGES_UPLOAD))
+                                            }
+                                            if (uploadStatus.isNotBlank()) Text(uploadStatus, color = GreenOk, fontSize = 12.sp)
+                                        }
+                                    }
+                                    items(works.take(80)) { w ->
+                                        Row(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).clickable { editingWork = w }.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            AsyncImage(model = w.thumbUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(if (isAr) w.titleAr.ifBlank { w.titleEn } else w.titleEn.ifBlank { w.titleAr }, color = if (w.isPublished) pal.text else pal.muted)
+                                                Text("${w.origin.uppercase()} · ${w.qualityScore}%", color = pal.muted, fontSize = 11.sp)
+                                            }
+                                            Text(if (w.isFeatured) "★" else "✏️")
+                                        }
+                                    }
+                                }
+                            }
+                            3 -> {
+                                // TAB 3: 4-Gate Content Studio
+                                ContentStudioTab(
+                                    pal = pal,
+                                    language = language,
+                                    items = contentItems,
+                                    draftTitle = newCpTitle,
+                                    draftHook = newCpHook,
+                                    draftProof = newCpProof,
+                                    statusMessage = cpStatusMsg,
+                                    onDraftTitle = { newCpTitle = it },
+                                    onDraftHook = { newCpHook = it },
+                                    onDraftProof = { newCpProof = it },
+                                    onCreateDraft = {
+                                        val token = accessToken
+                                        if (token != null) {
+                                            if (newCpTitle.contains("\u2014") || newCpHook.contains("\u2014")) {
+                                                cpStatusMsg = tr(Str.REJECTED_CONTAINS_FORBIDDEN_EM_DASH)
+                                            } else {
+                                                cpStatusMsg = ""
+                                                scope.launch {
+                                                    withContext(Dispatchers.IO) {
+                                                        val body = JSONObject().put("title_ar", newCpTitle.trim()).put("hook_ar", newCpHook.trim()).put("source_proof", newCpProof.trim()).put("current_gate", 1).put("status", "draft")
+                                                        restPost("content_pipeline", token, body.toString())
+                                                        logAdminAction(token, "create_content_item", "content_pipeline", newCpTitle.trim())
+                                                        loadAllData(token)
+                                                    }
+                                                    newCpTitle = ""; newCpHook = ""; newCpProof = ""
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onNextGate = { cp ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val nextGate = (cp.currentGate + 1).coerceAtMost(4)
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("content_pipeline?id=eq.${cp.id}", token, JSONObject().put("current_gate", nextGate).toString())
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onToggleStatus = { cp ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val nextSt = if (cp.status == "approved") "draft" else "approved"
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("content_pipeline?id=eq.${cp.id}", token, JSONObject().put("status", nextSt).toString())
+                                                    logAdminAction(token, "approve_content", "content_pipeline", cp.id)
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                            4 -> {
+                                // TAB 4: Mind Publisher, Inquiries Inbox & Audit Trail
+                                AdminInboxTab(
+                                    pal = pal,
+                                    language = language,
+                                    noteTitleAr = newNoteAr,
+                                    noteTitleEn = newNoteEn,
+                                    noteBodyAr = newNoteBodyAr,
+                                    noteBodyEn = newNoteBodyEn,
+                                    onNoteTitleAr = { newNoteAr = it },
+                                    onNoteTitleEn = { newNoteEn = it },
+                                    onNoteBodyAr = { newNoteBodyAr = it },
+                                    onNoteBodyEn = { newNoteBodyEn = it },
+                                    briefs = briefs,
+                                    inquiries = inquiries,
+                                    auditLogs = auditLogs,
+                                    onPublishNote = {
+                                        val token = accessToken
+                                        if (token != null) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    val slug = "note-${System.currentTimeMillis()}"
+                                                    val body = JSONObject()
+                                                        .put("slug", slug).put("category", "now")
+                                                        .put("title_ar", newNoteAr.replace("\u2014", "-").trim())
+                                                        .put("title_en", newNoteEn.replace("\u2014", "-").trim())
+                                                        .put("body_ar", newNoteBodyAr.replace("\u2014", "-").trim())
+                                                        .put("body_en", newNoteBodyEn.replace("\u2014", "-").trim())
+                                                        .put("sort_order", 1)
+                                                    restPost("mind_notes", token, body.toString())
+                                                    logAdminAction(token, "publish_mind_note", "mind_note", slug)
+                                                    loadAllData(token)
+                                                }
+                                                newNoteAr = ""; newNoteEn = ""; newNoteBodyAr = ""; newNoteBodyEn = ""
+                                            }
+                                        }
+                                    },
+                                    onOpenBriefsDashboard = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/dashboard.html") },
+                                    onAdvanceBrief = { br ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            val nextBriefStatus = when (br.status) {
+                                                "new" -> "reviewing"
+                                                "reviewing" -> "contacted"
+                                                "contacted" -> "qualified"
+                                                "qualified" -> "archived"
+                                                else -> "new"
+                                            }
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("artelligence_client_briefs?id=eq.${br.id}", token, JSONObject().put("status", nextBriefStatus).toString())
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onToggleInquiry = { inq ->
+                                        val token = accessToken
+                                        if (token != null) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    restPatch("inquiries?id=eq.${inq.id}", token, JSONObject().put("is_resolved", !inq.isResolved).toString())
+                                                    loadAllData(token)
+                                                }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // PUBLIC UNIFIED ARTELLIGENCE SUPER-APP (5 TABS + THE PORTAL)
+                    val activePublicTab = when {
+                        publicTab == portalTabIndex -> 5
+                        !showcaseMode && publicTab == 2 -> 3
+                        else -> publicTab
+                    }
+                    when (activePublicTab) {
+                        0 -> {
+                            // TAB 0: Calm, Breathable Command Home + Morning Brief
+                            val gap = if (calmMode) 18.dp else 12.dp
+                            val cardPad = if (calmMode) 20.dp else 14.dp
+                            LazyColumn(
+                                verticalArrangement = Arrangement.spacedBy(gap),
+                                contentPadding = PaddingValues(vertical = 8.dp)
+                            ) {
+                                item {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            AsyncImage(model = HEADSHOT_URL, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(CircleShape))
+                                            Column {
+                                                Text(tr(Str.WELCOME_AHMED), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                                Text("Artelligence Super App", color = pal.muted, fontSize = 12.sp)
+                                            }
+                                        }
+                                        IconButton(onClick = { showSettingsScreen = true }) {
+                                            Icon(painter = painterResource(id = R.drawable.ic_art_settings), contentDescription = tr(Str.SETTINGS_TITLE), tint = pal.muted)
+                                        }
+                                    }
+                                }
+
+                                if (showMorningBrief) {
+                                    item {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(18.dp)).border(1.dp, pal.border, RoundedCornerShape(18.dp)).padding(cardPad),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                Text(tr(Str.MORNING_BRIEF), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                                if (briefDate.isNotEmpty()) Text(briefDate, color = pal.muted, fontSize = 12.sp)
+                                            }
+                                            if (briefItems.isEmpty()) {
+                                                Text(tr(Str.LOADING_TODAY_S_UPDATES), color = pal.muted, fontSize = 13.sp)
+                                            } else {
+                                                briefItems.take(4).forEach { (title, cat, url) ->
+                                                    val isEnglish = title.any { it in 'A'..'Z' || it in 'a'..'z' }
+                                                    CompositionLocalProvider(LocalLayoutDirection provides if (isEnglish) LayoutDirection.Ltr else LocalLayoutDirection.current) {
+                                                        Column(
+                                                            modifier = Modifier.fillMaxWidth().clickable {
+                                                                try {
+                                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                                } catch (_: Exception) {}
+                                                            }.padding(vertical = 4.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                        ) {
+                                                            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                                            Text(cat, color = pal.muted, fontSize = 11.sp)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                item {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        listOf(
+                                            Triple(1, tr(Str.SOLUTIONS_SYSTEMS), tr(Str.SERVICE_LADDER_TEARDOWN)),
+                                            Triple(2, tr(Str.PROOF_VAULT), tr(Str.CASE_STUDIES_ARCHIVE)),
+                                            Triple(if (showcaseMode) 3 else 2, tr(Str.MIND_ACADEMY), tr(Str.NOTES_OPEN_CURRICULUM))
+                                        ).forEach { (targetIdx, title, sub) ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(16.dp)).border(1.dp, pal.border, RoundedCornerShape(16.dp)).clickable { publicTab = targetIdx }.padding(cardPad),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                                    Text(sub, color = pal.muted, fontSize = 12.sp)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                item {
+                                    Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(tr(Str.WHAT_WE_NEVER_DO), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text(tr(Str.ZERO_FABRICATED_ROI_OR_UNVERIFIED_CLIENT_C), color = pal.muted, fontSize = 12.sp)
+                                        Text(tr(Str.ZERO_BLOATED_AI_TOOL_STACKS_YOUR_TEAM_DOES), color = pal.muted, fontSize = 12.sp)
+                                        Text(tr(Str.ZERO_LONG_RETAINERS_BEFORE_PROVING_30_DAY), color = pal.muted, fontSize = 12.sp)
+                                    }
+                                }
+
+                                item {
+                                    Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(tr(Str.WHO_BUILT_THIS_PLATFORM), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                        Text(
+                                            tr(Str.LL_B_ZAGAZIG_UNIVERSITY_2022_NEVER_PRACTIC),
+                                            color = pal.muted, fontSize = 12.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        1 -> {
+                            if (!showcaseMode) {
+                                // TAB 1 (Personal OS): Quick Capture Ideas & Workspace
+                                LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                                    item {
+                                        Text(tr(Str.MY_OS_QUICK_CAPTURE), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    item {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            OutlinedTextField(
+                                                value = newIdeaText,
+                                                onValueChange = { newIdeaText = it },
+                                                placeholder = { Text(tr(Str.CAPTURE_A_QUICK_IDEA_OR_TASK)) },
+                                                modifier = Modifier.weight(1f),
+                                                singleLine = true
+                                            )
+                                            Button(onClick = {
+                                                val trimmed = newIdeaText.trim()
+                                                if (trimmed.isNotEmpty()) {
+                                                    val updated = listOf(trimmed) + myIdeas
+                                                    myIdeas = updated
+                                                    prefs.edit().putString("myIdeas", updated.joinToString("\n")).apply()
+                                                    newIdeaText = ""
+                                                }
+                                            }) {
+                                                Text(tr(Str.SAVE))
+                                            }
+                                        }
+                                    }
+                                    items(myIdeas) { idea ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(idea, modifier = Modifier.weight(1f), fontSize = 14.sp)
+                                            TextButton(onClick = {
+                                                val updated = myIdeas.filterNot { it == idea }
+                                                myIdeas = updated
+                                                prefs.edit().putString("myIdeas", updated.joinToString("\n")).apply()
+                                            }) {
+                                                Text(tr(Str.DONE_2))
+                                            }
+                                        }
+                                    }
+                                    item {
+                                        OutlinedButton(onClick = { showAdminScreen = true }, modifier = Modifier.fillMaxWidth()) {
+                                            Text(tr(Str.OPEN_COMMAND_STUDIO_CRM))
+                                        }
+                                    }
+                                }
+                            } else {
+                            // TAB 1: Solutions (ABTI x Growth OS + Calculator + Free 2-Min Teardown)
+                            val orderNum = avgOrderVal.toLongOrNull() ?: 15000L
+                            val rescuedDeals = ((missedWeekly * 4f * 0.25f).toInt()).coerceAtLeast(1)
+                            val rescuedRev = rescuedDeals * orderNum
+
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                item {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text(tr(Str.ABTI_X_GROWTH_OS_LADDER), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            FilterChip(selected = !useUsd, onClick = { useUsd = false; avgOrderVal = "15000" }, label = { Text(tr(Str.EGP)) })
+                                            FilterChip(selected = useUsd, onClick = { useUsd = true; avgOrderVal = "1200" }, label = { Text("GCC (USD)") })
+                                        }
+                                    }
+                                }
+                                items(offers) { off ->
+                                    Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(if (isAr) off.badgeAr else off.badgeEn, color = pal.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(if (isAr) off.titleAr else off.titleEn, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        Text(if (useUsd) off.priceUsd else off.priceEgp, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = pal.accent)
+                                        Text(if (isAr) off.subtitleAr else off.subtitleEn, color = pal.muted, fontSize = 12.sp)
+                                        (if (isAr) off.deliverablesAr else off.deliverablesEn).forEach { d ->
+                                            Text("• $d", color = pal.muted, fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                                item {
+                                    Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(tr(Str.TRANSPARENT_LOST_INQUIRY_CALCULATOR), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        Text(tr(Str.WEEKLY_DELAYED_INQUIRIES, missedWeekly.toInt()), fontSize = 12.sp)
+                                        Slider(value = missedWeekly, onValueChange = { missedWeekly = it }, valueRange = 2f..60f)
+                                        OutlinedTextField(value = avgOrderVal, onValueChange = { avgOrderVal = it }, label = { Text(tr(Str.AVERAGE_ORDER_VALUE)) }, modifier = Modifier.fillMaxWidth())
+                                        Column(modifier = Modifier.fillMaxWidth().background(pal.card, RoundedCornerShape(10.dp)).padding(12.dp)) {
+                                            Text(tr(Str.MONTHLY_RECOVERABLE_VALUE_CONSERVATIVE_25), fontSize = 11.sp, color = pal.muted)
+                                            Text("$rescuedRev ${if (useUsd) "USD" else "EGP"} / ${tr(Str.MO)} (~$rescuedDeals ${tr(Str.ORDERS)})", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                        }
+                                    }
+                                }
+                                item {
+                                    Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.accent, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(tr(Str.REQUEST_FREE_2_MINUTE_VIDEO_TEARDOWN), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                        OutlinedTextField(value = tdName, onValueChange = { tdName = it }, label = { Text(tr(Str.YOUR_NAME)) }, modifier = Modifier.fillMaxWidth())
+                                        OutlinedTextField(value = tdCompany, onValueChange = { tdCompany = it }, label = { Text(tr(Str.COMPANY_FACTORY)) }, modifier = Modifier.fillMaxWidth())
+                                        OutlinedTextField(value = tdUrl, onValueChange = { tdUrl = it }, label = { Text(tr(Str.ACCOUNT_OR_WEBSITE_URL)) }, modifier = Modifier.fillMaxWidth())
+                                        OutlinedTextField(value = tdContact, onValueChange = { tdContact = it }, label = { Text(tr(Str.WHATSAPP_OR_EMAIL)) }, modifier = Modifier.fillMaxWidth())
+                                        Button(
+                                            onClick = {
+                                                if (tdName.isBlank() || tdUrl.isBlank() || tdContact.isBlank()) return@Button
+                                                scope.launch {
+                                                    val payload = JSONObject()
+                                                        .put("sender_name", tdName.trim())
+                                                        .put("company_name", tdCompany.trim())
+                                                        .put("account_or_site_url", tdUrl.trim())
+                                                        .put("contact_info", tdContact.trim())
+                                                    withContext(Dispatchers.IO) {
+                                                        val req = Request.Builder().url("$SUPABASE_URL/rest/v1/teardown_requests").post(payload.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).build()
+                                                        client.newCall(req).execute().close()
+                                                    }
+                                                    notifyLead("teardown_request", payload)
+                                                    tdName = ""; tdCompany = ""; tdUrl = ""; tdContact = ""
+                                                    tdFeedback = tr(Str.TEARDOWN_REQUEST_RECEIVED_SENDING_YOUR_2_M)
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                                        ) { Text(tr(Str.SEND_FREE_TEARDOWN_REQUEST)) }
+                                        if (tdFeedback.isNotBlank()) Text(tdFeedback, color = GreenOk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            }
+                        }
+                        2 -> {
+                            // TAB 2: Verified Proof Vault + Visual Archive Collections
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = proofSubTab == 0, onClick = { proofSubTab = 0 }, label = { Text(tr(Str.PROOF_VAULT_COUNT, caseStudies.size)) })
+                                    FilterChip(selected = proofSubTab == 1, onClick = { proofSubTab = 1 }, label = { Text(tr(Str.VISUAL_ARCHIVE_COUNT, collections.size)) })
+                                }
+                                if (proofSubTab == 0) {
+                                    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        items(caseStudies) { cs ->
+                                            CaseStudyCard(
+                                                cs = cs,
+                                                pal = pal,
+                                                isArabic = isAr,
+                                                onOpenCollection = { viewingCollection = collections.find { it.slug == cs.collectionSlug } },
+                                                onOpenUrl = { openUrl(it) }
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        listOf("client" to tr(Str.CLIENT_BRAND_SYSTEMS), "personal" to tr(Str.PERSONAL_AI_PLATES), "educational" to tr(Str.VISUAL_PSYCHOLOGY)).forEach { (cat, header) ->
+                                            val catCols = collections.filter { it.category == cat }
+                                            if (catCols.isNotEmpty()) {
+                                                item { Text(header, fontWeight = FontWeight.Bold, color = pal.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
+                                                items(catCols) { c ->
+                                                    CollectionCard(
+                                                        c = c,
+                                                        worksCount = works.count { it.collectionId == c.id && (c.slug != "photography" || it.isCurated) },
+                                                        pal = pal,
+                                                        isArabic = isAr,
+                                                        onOpen = { viewingCollection = c }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        3 -> {
+                            // TAB 3: Inside My Mind + AI Maturity Pyramid + Academy & Systems
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = mindSubTab == 0, onClick = { mindSubTab = 0 }, label = { Text(tr(Str.MIND_NOTES)) })
+                                    FilterChip(selected = mindSubTab == 1, onClick = { mindSubTab = 1 }, label = { Text(tr(Str.AI_PYRAMID)) })
+                                    FilterChip(selected = mindSubTab == 2, onClick = { mindSubTab = 2 }, label = { Text(tr(Str.ACADEMY_APPS)) })
+                                }
+                                when (mindSubTab) {
+                                    0 -> {
+                                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            items(mindNotes) { n ->
+                                                MindNoteCard(n = n, pal = pal, isArabic = isAr)
+                                            }
+                                        }
+                                    }
+                                    1 -> {
+                                        val totalScore = pyrScores.sum().toInt()
+                                        val tierLabel = when {
+                                            totalScore >= 22 -> tr(Str.TIER_5_SOVEREIGN_SYSTEMS_ARCHITECT)
+                                            totalScore >= 17 -> tr(Str.TIER_4_AGENT_ORCHESTRATOR)
+                                            totalScore >= 12 -> tr(Str.TIER_3_CONTEXT_ENGINEER)
+                                            totalScore >= 8 -> tr(Str.TIER_2_SOP_BUILDER)
+                                            else -> tr(Str.TIER_1_TOOL_CONSUMER)
+                                        }
+                                        val pyrQs = listOf(
+                                            tr(Str.K_1_DOCUMENTED_CONTEXT_DNA_LIBRARY),
+                                            tr(Str.K_2_MULTI_STEP_AGENT_DELEGATION),
+                                            tr(Str.K_3_STRICT_SOURCE_TONE_QA_GATE),
+                                            tr(Str.K_4_LIVE_DB_CHANNEL_AUTOMATION),
+                                            tr(Str.K_5_MEASURING_REAL_SAVED_HOURS_LEADS)
+                                        )
+                                        Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.accent, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                                                Text("$totalScore / 25 · $tierLabel", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                            }
+                                            pyrQs.forEachIndexed { idx, qText ->
+                                                Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(12.dp)).border(1.dp, pal.border, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                                                    Text("$qText (${pyrScores[idx].toInt()}/5)", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                                    Slider(value = pyrScores[idx], onValueChange = { pyrScores[idx] = it }, valueRange = 1f..5f, steps = 3)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    2 -> {
+                                        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            items(products) { prod ->
+                                                Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    Text(if (isAr) prod.badgeAr else prod.badgeEn, color = pal.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                    Text(if (isAr) prod.titleAr else prod.titleEn, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                                    Text(if (isAr) prod.descAr else prod.descEn, color = pal.muted, fontSize = 12.sp)
+                                                    if (prod.liveUrl.startsWith("http")) {
+                                                        OutlinedButton(onClick = { openUrl(prod.liveUrl) }) { Text(tr(Str.OPEN_LIVE_PORTAL), fontSize = 12.sp) }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        4 -> {
+                            // TAB 4: Interactive Lab (Human or AI + SME Readiness + Direct Connect)
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilterChip(selected = labSubTab == 0, onClick = { labSubTab = 0 }, label = { Text(tr(Str.HUMAN_OR_AI)) })
+                                    FilterChip(selected = labSubTab == 1, onClick = { labSubTab = 1 }, label = { Text(tr(Str.READINESS)) })
+                                    FilterChip(selected = labSubTab == 2, onClick = { labSubTab = 2 }, label = { Text(tr(Str.CONNECT)) })
+                                }
+                                when (labSubTab) {
+                                    0 -> {
+                                        if (gameRounds.isEmpty()) {
+                                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(tr(Str.LOADING)) }
+                                        } else if (gameIdx >= gameRounds.size) {
+                                            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Text(tr(Str.FINAL_SCORE), color = pal.muted)
+                                                Text("$gameScore / ${gameRounds.size}", fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                                                Spacer(Modifier.height(16.dp))
+                                                Button(onClick = { startChallenge(works) }) { Text(tr(Str.PLAY_AGAIN)) }
+                                            }
+                                        } else {
+                                            val w = gameRounds[gameIdx]
+                                            Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                    Text("${tr(Str.ROUND)} ${gameIdx + 1}/${gameRounds.size}", color = pal.muted)
+                                                    Text("${tr(Str.SCORE)} $gameScore", fontWeight = FontWeight.Bold)
+                                                }
+                                                AsyncImage(model = w.fullUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF050507)))
+                                                if (gameAnswered == null) {
+                                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                        Button(onClick = { val ok = w.origin == "camera"; if (ok) gameScore++; gameAnswered = ok }, modifier = Modifier.weight(1f)) { Text(tr(Str.CAMERA)) }
+                                                        Button(onClick = { val ok = w.origin == "ai"; if (ok) gameScore++; gameAnswered = ok }, modifier = Modifier.weight(1f)) { Text(tr(Str.AI_3)) }
+                                                    }
+                                                } else {
+                                                    Text(if (gameAnswered == true) tr(Str.CORRECT) else tr(Str.WRONG), color = if (gameAnswered == true) GreenOk else DangerRed, fontWeight = FontWeight.Bold)
+                                                    Button(onClick = { gameIdx++; gameAnswered = null }, modifier = Modifier.fillMaxWidth()) { Text(tr(Str.NEXT)) }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    1 -> {
+                                        val rdyQuestions = listOf(
+                                            tr(Str.AFTER_HOURS_INQUIRIES_ANSWERED_IN_UNDER_60),
+                                            tr(Str.CATALOG_SPECS_CLEAR_WITHIN_10_SECONDS),
+                                            tr(Str.STRUCTURED_DAY_3_AND_DAY_7_FOLLOW_UPS),
+                                            tr(Str.SALES_TEAM_RECEIVES_PRE_QUALIFIED_LEADS),
+                                            tr(Str.CONTENT_SYSTEM_TIED_TO_CONVERSION),
+                                            tr(Str.EXACT_SIGNED_CONTRACT_TRACKING)
+                                        )
+                                        val yesCnt = readinessChecks.count { it }
+                                        Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(tr(Str.SME_AUTOMATION_READINESS, yesCnt), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                            rdyQuestions.forEachIndexed { idx, q ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(10.dp)).border(1.dp, pal.border, RoundedCornerShape(10.dp)).clickable { readinessChecks[idx] = !readinessChecks[idx] }.padding(12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Checkbox(checked = readinessChecks[idx], onCheckedChange = { readinessChecks[idx] = it })
+                                                    Text(q, fontSize = 13.sp)
+                                                }
+                                            }
+                                            Button(onClick = { publicTab = 1 }, modifier = Modifier.fillMaxWidth()) {
+                                                Text(tr(Str.REQUEST_FREE_2_MIN_TEARDOWN))
+                                            }
+                                        }
+                                    }
+                                    2 -> {
+                                        Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Text(tr(Str.UNIFIED_DIRECT_CHANNELS), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                            Button(onClick = { openUrl("https://wa.me/201501656010") }, modifier = Modifier.fillMaxWidth()) {
+                                                Text(tr(Str.WHATSAPP_15M_CALL_20_150_165_6010))
+                                            }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(onClick = { openUrl("mailto:ahmedissam.work@gmail.com") }, modifier = Modifier.weight(1f)) { Text("Email ↗", fontSize = 12.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://www.linkedin.com/in/ahmdesam96") }, modifier = Modifier.weight(1f)) { Text("LinkedIn ↗", fontSize = 12.sp) }
+                                            }
+                                            Button(onClick = { openUrl("https://wa.me/201008547934") }, modifier = Modifier.fillMaxWidth()) {
+                                                Text(tr(Str.ARTELLIGENCE_WHATSAPP_01008547934))
+                                            }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-portal/") }, modifier = Modifier.weight(1f)) { Text(tr(Str.PORTAL), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-brief/brief.html") }, modifier = Modifier.weight(1f)) { Text(tr(Str.BRIEF_FORM), fontSize = 11.sp) }
+                                            }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-academy/literacy/") }, modifier = Modifier.weight(1f)) { Text(tr(Str.AI_LITERACY), fontSize = 11.sp) }
+                                                OutlinedButton(onClick = { openUrl("https://ahmedissamramadan.github.io/artelligence-academy/lexicon.html") }, modifier = Modifier.weight(1f)) { Text(tr(Str.AI_LEXICON), fontSize = 11.sp) }
+                                            }
+                                            HorizontalDivider(color = pal.border)
+                                            Text(tr(Str.INSTANT_MESSAGE_TO_COMMAND_STUDIO), fontWeight = FontWeight.Bold)
+                                            OutlinedTextField(value = inqName, onValueChange = { inqName = it }, label = { Text(tr(Str.YOUR_NAME)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = inqContact, onValueChange = { inqContact = it }, label = { Text(tr(Str.WHATSAPP_OR_EMAIL_2)) }, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = inqMsg, onValueChange = { inqMsg = it }, label = { Text(tr(Str.MESSAGE)) }, modifier = Modifier.fillMaxWidth())
+                                            Button(
+                                                onClick = {
+                                                    if (inqName.isBlank() || inqContact.isBlank() || inqMsg.isBlank()) return@Button
+                                                    scope.launch {
+                                                        val payload = JSONObject().put("sender_name", inqName.trim()).put("sender_contact", inqContact.trim()).put("message", inqMsg.trim())
+                                                        withContext(Dispatchers.IO) {
+                                                            val req = Request.Builder().url("$SUPABASE_URL/rest/v1/inquiries").post(payload.toString().toRequestBody("application/json".toMediaType())).addHeader("apikey", SUPABASE_ANON_KEY).build()
+                                                            client.newCall(req).execute().close()
+                                                        }
+                                                        notifyLead("direct_inquiry", payload)
+                                                        inqName = ""; inqContact = ""; inqMsg = ""
+                                                        inqStatus = tr(Str.BRIEF_RECEIVED_SUCCESSFULLY)
+                                                    }
+                                                },
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) { Text(tr(Str.SEND_DIRECT_MESSAGE)) }
+                                            if (inqStatus.isNotBlank()) Text(inqStatus, color = GreenOk, fontSize = 13.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        5 -> {
+                            // THE PORTAL: every live property opens inside the app, in the app's own language.
+                            PortalTab(
+                                pal = pal,
+                                language = language,
+                                initialPropertyId = initialPortal,
+                                onOpenExternal = { url -> openUrl(url) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
