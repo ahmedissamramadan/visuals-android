@@ -67,7 +67,7 @@ class AppViewModel : ViewModel() {
 
 internal const val SUPABASE_URL = "https://owlglaqltdniywcprzab.supabase.co"
 internal const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93bGdsYXFsdGRuaXl3Y3ByemFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNTY2NDgsImV4cCI6MjExMDkzMjY0OH0._Y7iR4YU7z10-TOkRHSYC_466_5pJ3mFSYjRqGgbWGo"
-private const val HEADSHOT_URL = "https://owlglaqltdniywcprzab.supabase.co/storage/v1/object/public/visuals/brand/ahmed-headshot-480.webp"
+internal const val HEADSHOT_URL = "https://owlglaqltdniywcprzab.supabase.co/storage/v1/object/public/visuals/brand/ahmed-headshot-480.webp"
 
 internal val DangerRed = Color(0xFFEF4444)
 internal val GreenOk = Color(0xFF10B981)
@@ -87,6 +87,8 @@ class MainActivity : ComponentActivity() {
         // Debug-only hooks so CI can open the portal, and one property inside it, to photograph them.
         val debugTab = if (BuildConfig.DEBUG) intent.getStringExtra("debug_tab") else null
         val debugPortal = if (BuildConfig.DEBUG) intent.getStringExtra("debug_portal") else null
+        // Debug-only hook so CI can photograph the state block with nothing recorded.
+        val debugState = if (BuildConfig.DEBUG) intent.getStringExtra("debug_state") else null
         setContent {
             // 0=Obsidian, 1=Acid (#D5FF5F), 2=Warm Paper, 3=Cobalt (#244BEE)
             val appContext = LocalContext.current
@@ -131,6 +133,7 @@ class MainActivity : ComponentActivity() {
                         openSettingsInitially = debugSettings,
                         initialTab = debugTab,
                         initialPortal = debugPortal,
+                        debugState = debugState,
                         themeMode = themeMode,
                         onThemeModeChange = {
                             themeMode = it
@@ -151,7 +154,8 @@ fun ArtelligenceApp(
     onThemeModeChange: (ThemeMode) -> Unit,
     openSettingsInitially: Boolean = false,
     initialTab: String? = null,
-    initialPortal: String? = null
+    initialPortal: String? = null,
+    debugState: String? = null
 ) {
     val client = remember { OkHttpClient() }
     val scope = rememberCoroutineScope()
@@ -1352,108 +1356,19 @@ fun ArtelligenceApp(
                         else -> publicTab
                     }
                     when (activePublicTab) {
-                        0 -> {
-                            // TAB 0: Calm, Breathable Command Home + Morning Brief
-                            val gap = if (calmMode) 18.dp else 12.dp
-                            val cardPad = if (calmMode) 20.dp else 14.dp
-                            LazyColumn(
-                                verticalArrangement = Arrangement.spacedBy(gap),
-                                contentPadding = PaddingValues(vertical = 8.dp)
-                            ) {
-                                item {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            AsyncImage(model = HEADSHOT_URL, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(CircleShape))
-                                            Column {
-                                                Text(tr(Str.WELCOME_AHMED), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                                Text("Artelligence Super App", color = pal.muted, fontSize = 12.sp)
-                                            }
-                                        }
-                                        IconButton(onClick = { showSettingsScreen = true }) {
-                                            Icon(painter = painterResource(id = R.drawable.ic_art_settings), contentDescription = tr(Str.SETTINGS_TITLE), tint = pal.muted)
-                                        }
-                                    }
-                                }
-
-                                if (showMorningBrief) {
-                                    item {
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(18.dp)).border(1.dp, pal.border, RoundedCornerShape(18.dp)).padding(cardPad),
-                                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                Text(tr(Str.MORNING_BRIEF), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                                if (briefDate.isNotEmpty()) Text(briefDate, color = pal.muted, fontSize = 12.sp)
-                                            }
-                                            if (briefItems.isEmpty()) {
-                                                Text(tr(Str.LOADING_TODAY_S_UPDATES), color = pal.muted, fontSize = 13.sp)
-                                            } else {
-                                                briefItems.take(4).forEach { (title, cat, url) ->
-                                                    val isEnglish = title.any { it in 'A'..'Z' || it in 'a'..'z' }
-                                                    CompositionLocalProvider(LocalLayoutDirection provides if (isEnglish) LayoutDirection.Ltr else LocalLayoutDirection.current) {
-                                                        Column(
-                                                            modifier = Modifier.fillMaxWidth().clickable {
-                                                                try {
-                                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                                                } catch (_: Exception) {}
-                                                            }.padding(vertical = 4.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                                        ) {
-                                                            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                                            Text(cat, color = pal.muted, fontSize = 11.sp)
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                item {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        listOf(
-                                            Triple(1, tr(Str.SOLUTIONS_SYSTEMS), tr(Str.SERVICE_LADDER_TEARDOWN)),
-                                            Triple(2, tr(Str.PROOF_VAULT), tr(Str.CASE_STUDIES_ARCHIVE)),
-                                            Triple(if (showcaseMode) 3 else 2, tr(Str.MIND_ACADEMY), tr(Str.NOTES_OPEN_CURRICULUM))
-                                        ).forEach { (targetIdx, title, sub) ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(16.dp)).border(1.dp, pal.border, RoundedCornerShape(16.dp)).clickable { publicTab = targetIdx }.padding(cardPad),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                                                    Text(sub, color = pal.muted, fontSize = 12.sp)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                item {
-                                    Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(tr(Str.WHAT_WE_NEVER_DO), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                        Text(tr(Str.ZERO_FABRICATED_ROI_OR_UNVERIFIED_CLIENT_C), color = pal.muted, fontSize = 12.sp)
-                                        Text(tr(Str.ZERO_BLOATED_AI_TOOL_STACKS_YOUR_TEAM_DOES), color = pal.muted, fontSize = 12.sp)
-                                        Text(tr(Str.ZERO_LONG_RETAINERS_BEFORE_PROVING_30_DAY), color = pal.muted, fontSize = 12.sp)
-                                    }
-                                }
-
-                                item {
-                                    Column(modifier = Modifier.fillMaxWidth().background(pal.surface, RoundedCornerShape(14.dp)).border(1.dp, pal.border, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(tr(Str.WHO_BUILT_THIS_PLATFORM), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                        Text(
-                                            tr(Str.LL_B_ZAGAZIG_UNIVERSITY_2022_NEVER_PRACTIC),
-                                            color = pal.muted, fontSize = 12.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        0 -> HomeV3(
+                            pal = pal,
+                            language = language,
+                            showcaseMode = showcaseMode,
+                            calmMode = calmMode,
+                            briefDate = briefDate,
+                            briefItems = briefItems,
+                            showMorningBrief = showMorningBrief,
+                            portalTabIndex = portalTabIndex,
+                            debugState = debugState,
+                            onOpenSettings = { showSettingsScreen = true },
+                            onGoTab = { publicTab = it }
+                        )
                         1 -> {
                             if (!showcaseMode) {
                                 // TAB 1 (Personal OS): Quick Capture Ideas & Workspace
